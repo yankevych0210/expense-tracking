@@ -1,0 +1,81 @@
+/* Дизайн-токены. Тёмная тема — отдельно подобранные значения, не инверсия. */
+:root {
+  color-scheme: light;
+  --font: 'Onest Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --bg: #f3f5f4;
+  --bg-elev: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f6f8f7;
+  --surface-3: #edf1ef;
+  --line: #e4e8e6;
+  --line-strong: #d3d9d6;
+
+  --text: #15201c;
+  --text-2: #5b6763;
+  --text-3: #8d9894;
+  --text-inv: #ffffff;
+
+  --brand: #1f4a3d;
+  --brand-2: #2d5a4c;
+  --brand-soft: #e3eee9;
+  --brand-ink: #1f4a3d;
+  --accent: #c8f26b; /* лаймовый акцент на тёмно-зелёном */
+
+  --pos: #0f7a3c;
+  --pos-soft: #e1f4e8;
+  --neg: #c0362c;
+  --neg-soft: #fde7e4;
+  --warn: #9a5b00;
+  --warn-soft: #fdf0d5;
+
+  --hero-a: #1f4a3d;
+  --hero-b: #13342a;
+
+  --r-xl: 24px;
+  --r-lg: 18px;
+  --r-md: 14px;
+  --r-sm: 10px;
+  --r-xs: 7px;
+
+  --sh-1: 0 1px 2px rgba(17, 32, 27, 0.05), 0 0 0 1px rgba(17, 32, 27, 0.03);
+  --sh-2: 0 6px 20px -8px rgba(17, 32, 27, 0.18), 0 1px 3px rgba(17, 32, 27, 0.06);
+  --sh-3: 0 24px 60px -18px rgba(10, 22, 18, 0.35);
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tabbar-h: 64px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0c1110;
+  --bg-elev: #141b19;
+  --surface: #151c1a;
+  --surface-2: #1b2421;
+  --surface-3: #222d29;
+  --line: #24302c;
+  --line-strong: #31403b;
+
+  --text: #e8eeec;
+  --text-2: #a3b0ab;
+  --text-3: #6e7c77;
+
+  --brand: #6cc59c;
+  --brand-2: #4fae85;
+  --brand-soft: #1b3329;
+  --brand-ink: #8fe0b9;
+
+  --pos: #5fd394;
+  --pos-soft: #143024;
+  --neg: #ff7a6e;
+  --neg-soft: #3a1b18;
+  --warn: #f0b44c;
+  --warn-soft: #33270f;
+
+  --hero-a: #1d4a3b;
+  --hero-b: #0f2a21;
+
+  --sh-1: 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --sh-2: 0 10px 30px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --sh-3: 0 30px 80px -20px rgba(0, 0, 0, 0.8);
+}

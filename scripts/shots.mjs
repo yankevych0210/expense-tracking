@@ -1,0 +1,47 @@
+// Скриншоты основных экранов для визуальной проверки.
+// Запуск: npm run build && npx vite preview --port 4173 & node scripts/shots.mjs
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+import { browserPath } from './browser.mjs';
+
+const URL = process.env.URL ?? 'http://localhost:4173/';
+const OUT = 'screenshots';
+mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch({ executablePath: browserPath() });
+
+async function run(name, viewport, theme) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, colorScheme: theme, locale: 'ru-RU', timezoneId: 'Europe/Kyiv', hasTouch: viewport.width < 600, isMobile: viewport.width < 600 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.stack || e.message));
+  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  await page.goto(URL);
+  await page.getByText('Посмотреть на примере').click();
+  await page.waitForSelector('.hero');
+  await page.waitForTimeout(400);
+  const shot = async (n, full = true) => { await page.waitForTimeout(400); await page.screenshot({ path: `${OUT}/${name}-${n}.png`, fullPage: full }); };
+  await shot('1-overview');
+  for (const [tab, n] of [['plan', '2-plan'], ['transactions', '3-tx'], ['accounts', '4-accounts'], ['settings', '5-settings']]) {
+    await page.evaluate(t => { location.hash = t; }, tab);
+    await page.reload();
+    await page.waitForSelector('.content');
+    await shot(n);
+  }
+  await page.evaluate(() => { location.hash = 'plan'; });
+  await page.reload();
+  await page.locator('.plan-row').first().click();
+  await shot('6-plan-sheet', false);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await page.locator('.plan-row .check').nth(1).click();
+  await page.waitForTimeout(300);
+  await shot('7-after-check');
+  await page.locator(viewport.width < 960 ? '.tab-fab' : '.sidebar-add').click();
+  await shot('8-add-sheet', false);
+  console.log(name, errors.length ? 'ERRORS: ' + errors.join(' | ') : 'no errors');
+  await ctx.close();
+}
+
+await run('m', { width: 390, height: 844 }, 'light');
+await run('d', { width: 1440, height: 900 }, 'dark');
+await browser.close();

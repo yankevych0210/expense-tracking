@@ -1,0 +1,136 @@
+/**
+ * Модель данных. Все суммы хранятся в валюте записи; для сводок
+ * переводятся в базовую валюту (UAH) по курсам из настроек.
+ * Подробно — docs/ARCHITECTURE.md.
+ */
+
+export type Currency = 'UAH' | 'USD' | 'EUR' | 'USDT';
+export const CURRENCIES: Currency[] = ['UAH', 'USD', 'EUR', 'USDT'];
+
+export type Kind = 'income' | 'expense';
+export type TxKind = Kind | 'transfer';
+export type ThemeMode = 'system' | 'light' | 'dark';
+
+/** ISO-дата без времени: YYYY-MM-DD */
+export type ISODate = string;
+
+export interface Settings {
+  id: 'main';
+  baseCurrency: 'UAH';
+  /** Курс 1 единицы валюты к гривне */
+  rates: Record<Currency, number>;
+  theme: ThemeMode;
+  activePeriodId?: string;
+  defaultAccountId?: string;
+  onboarded: boolean;
+  /** Схема данных — для будущих миграций импорта */
+  schemaVersion: number;
+}
+
+export type AccountKind = 'card' | 'cash' | 'crypto' | 'savings' | 'other';
+
+export interface Account {
+  id: string;
+  name: string;
+  kind: AccountKind;
+  currency: Currency;
+  color: string;
+  /** Баланс на момент добавления счёта в приложение */
+  initialBalance: number;
+  archived: boolean;
+  order: number;
+  createdAt: number;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  kind: Kind;
+  emoji: string;
+  color: string;
+  /** Лимит на период (UAH) — для «конвертных» трат вроде еды */
+  limit?: number;
+  archived: boolean;
+  order: number;
+}
+
+/** Бюджетный период: месяц или любой диапазон («декабрь → 5 января») */
+export interface Period {
+  id: string;
+  name: string;
+  start: ISODate;
+  end: ISODate;
+  createdAt: number;
+}
+
+export type PlanStatus = 'planned' | 'partial' | 'done' | 'skipped';
+
+/** Статья плана — то, что раньше было пунктом чек-листа */
+export interface PlanItem {
+  id: string;
+  periodId: string;
+  kind: Kind;
+  title: string;
+  /** Плановая сумма в валюте `currency` (до налога) */
+  amount: number;
+  currency: Currency;
+  /** Налог в % — для доходов в валюте (ФЛП и т.п.) */
+  taxPercent?: number;
+  categoryId?: string;
+  accountId?: string;
+  dueDate?: ISODate;
+  note?: string;
+  /** Переносить в следующий период */
+  recurring: boolean;
+  installmentId?: string;
+  status: PlanStatus;
+  order: number;
+  createdAt: number;
+}
+
+export interface Transaction {
+  id: string;
+  date: ISODate;
+  kind: TxKind;
+  /** Сумма в валюте счёта */
+  amount: number;
+  currency: Currency;
+  /** Сумма в гривне по курсу на момент записи — для истории */
+  baseAmount: number;
+  accountId: string;
+  /** Для переводов */
+  toAccountId?: string;
+  toAmount?: number;
+  categoryId?: string;
+  planItemId?: string;
+  note?: string;
+  createdAt: number;
+}
+
+/** Оплата частями / кредит */
+export interface Installment {
+  id: string;
+  title: string;
+  accountId?: string;
+  categoryId?: string;
+  payment: number;
+  paymentsTotal: number;
+  paymentsDone: number;
+  dayOfMonth: number;
+  active: boolean;
+  note?: string;
+  createdAt: number;
+}
+
+export interface BackupFile {
+  app: 'kopilka';
+  schemaVersion: number;
+  exportedAt: string;
+  settings: Settings;
+  accounts: Account[];
+  categories: Category[];
+  periods: Period[];
+  planItems: PlanItem[];
+  transactions: Transaction[];
+  installments: Installment[];
+}
