@@ -7,6 +7,7 @@ import { fmtDayHeader } from '../lib/dates';
 import type { Transaction, TxKind } from '../db/types';
 import { Button, Chip, Empty, Segmented } from '../components/ui';
 import { TxRow } from '../components/rows';
+import { SwipeHint } from '../components/Swipeable';
 
 type KindFilter = 'all' | TxKind;
 
@@ -143,6 +144,7 @@ export function Transactions() {
         />
       ) : (
         <div className="days">
+          <SwipeHint id="tx" text="Смахните операцию вправо — повторить сегодня, влево — изменить или удалить" />
           {days.map(([date, txs]) => {
             const net = txs.reduce((s, t) => s + (t.kind === 'income' ? t.baseAmount : t.kind === 'expense' ? -t.baseAmount : 0), 0);
             return (

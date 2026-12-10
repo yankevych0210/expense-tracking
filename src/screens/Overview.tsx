@@ -7,6 +7,7 @@ import { fmtLong, plural } from '../lib/dates';
 import { summaryText, shareOrCopy } from '../lib/share';
 import { Button, Empty, Money, Progress, SectionTitle } from '../components/ui';
 import { PlanRow, TxRow } from '../components/rows';
+import { QuickBar } from '../components/QuickBar';
 import type { CategoryBreakdown } from '../lib/calc';
 
 export function Overview() {
@@ -76,6 +77,8 @@ export function Overview() {
           </button>
         </div>
       </section>
+
+      <QuickBar />
 
       <div className="ov-grid">
         <div className="ov-col">

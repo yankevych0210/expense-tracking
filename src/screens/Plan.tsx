@@ -8,6 +8,7 @@ import type { PlanItemView } from '../lib/calc';
 import type { Kind } from '../db/types';
 import { Button, CatBadge, Chip, Empty, Progress, Segmented } from '../components/ui';
 import { PlanRow } from '../components/rows';
+import { SwipeHint } from '../components/Swipeable';
 
 type Group = 'category' | 'date';
 type Status = 'all' | 'open' | 'done';
@@ -109,6 +110,8 @@ export function Plan() {
           ]}
         />
       </div>
+
+      {list.length > 0 && <SwipeHint id="plan" text="Смахните строку вправо — отметить оплату, влево — изменить или удалить" />}
 
       {list.length === 0 ? (
         <Empty

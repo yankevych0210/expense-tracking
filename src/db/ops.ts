@@ -10,6 +10,7 @@ import type {
   Installment,
   Period,
   PlanItem,
+  QuickTemplate,
   Settings,
   Transaction
 } from './types';
@@ -433,4 +434,54 @@ export async function recalcBaseAmounts() {
   await db.transactions.toCollection().modify(t => {
     t.baseAmount = round2(toBase(t.amount, t.currency, s.rates));
   });
+}
+
+/* ───────────── Быстрые траты ───────────── */
+
+export async function saveQuickTemplate(t: Omit<QuickTemplate, 'id'>) {
+  const s = await getSettings();
+  const list = s.quickTemplates ?? [];
+  const dup = list.find(x => x.title === t.title && x.amount === t.amount && x.categoryId === t.categoryId && x.kind === t.kind);
+  if (dup) return dup.id;
+  const tpl: QuickTemplate = { ...t, id: uid('q_') };
+  await updateSettings({ quickTemplates: [...list, tpl] });
+  return tpl.id;
+}
+
+export async function removeQuickTemplate(id: string) {
+  const s = await getSettings();
+  await updateSettings({ quickTemplates: (s.quickTemplates ?? []).filter(t => t.id !== id) });
+}
+
+export async function moveQuickTemplate(id: string, dir: -1 | 1) {
+  const s = await getSettings();
+  const list = [...(s.quickTemplates ?? [])];
+  const i = list.findIndex(t => t.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  await updateSettings({ quickTemplates: list });
+}
+
+/** Записать операцию по шаблону одним касанием. Возвращает снимок для «Отменить». */
+export async function recordQuick(t: Omit<QuickTemplate, 'id'>, date = today()): Promise<Snapshot> {
+  const s = await getSettings();
+  const accountId = t.accountId ?? s.defaultAccountId ?? (await db.accounts.orderBy('order').first())?.id;
+  if (!accountId) throw new Error('Сначала добавьте счёт');
+  const account = await db.accounts.get(accountId);
+  const currency = account?.currency ?? 'UAH';
+  const amount = currency === 'UAH' ? t.amount : round2(fromBase(t.amount, currency, s.rates));
+  const id = await saveTransaction({ kind: t.kind, amount, currency, accountId, categoryId: t.categoryId, note: t.title, date });
+  return { put: {}, remove: { transactions: [id] } };
+}
+
+/** Повторить операцию с сегодняшней датой (без привязки к плану) */
+export async function repeatTransaction(txId: string): Promise<Snapshot> {
+  const tx = await db.transactions.get(txId);
+  if (!tx) return { put: {}, remove: {} };
+  const id = await saveTransaction({
+    kind: tx.kind, amount: tx.amount, currency: tx.currency, accountId: tx.accountId,
+    toAccountId: tx.toAccountId, toAmount: tx.toAmount, categoryId: tx.categoryId, note: tx.note, date: today()
+  });
+  return { put: {}, remove: { transactions: [id] } };
 }

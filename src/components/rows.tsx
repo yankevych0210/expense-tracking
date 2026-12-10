@@ -1,11 +1,12 @@
-import { AlertCircle, ArrowRight, Repeat } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, Pencil, Repeat, RotateCcw, Trash2 } from 'lucide-react';
 import type { PlanItemView } from '../lib/calc';
 import type { Account, Category, Transaction } from '../db/types';
 import { fmt } from '../lib/money';
 import { fmtDue } from '../lib/dates';
-import { togglePlanItem } from '../db/ops';
+import { deletePlanItem, deleteTransaction, repeatTransaction, togglePlanItem } from '../db/ops';
 import { ui } from '../lib/store';
 import { CatBadge, CheckCircle } from './ui';
+import { Swipeable } from './Swipeable';
 
 export async function quickToggle(v: PlanItemView) {
   const wasDone = v.item.status === 'done' || v.item.status === 'skipped';
@@ -19,7 +20,25 @@ export function PlanRow({ v, category, account, showCategory }: { v: PlanItemVie
   const done = item.status === 'done';
   const skipped = item.status === 'skipped';
   const isForeign = item.currency !== 'UAH';
+  const closed = done || skipped;
   return (
+    <Swipeable
+      right={{
+        label: closed ? 'Вернуть' : item.kind === 'income' ? 'Получено' : 'Оплачено',
+        icon: closed ? <RotateCcw size={20} /> : <Check size={20} strokeWidth={2.6} />,
+        tone: closed ? 'neutral' : 'pos',
+        onAction: () => quickToggle(v)
+      }}
+      left={[
+        { label: 'Изменить', icon: <Pencil size={18} />, tone: 'neutral', onAction: () => ui.open({ type: 'plan', item }) },
+        {
+          label: 'Удалить',
+          icon: <Trash2 size={18} />,
+          tone: 'danger',
+          onAction: async () => ui.toast('Статья удалена', await deletePlanItem(item.id))
+        }
+      ]}
+    >
     <div
       className={`plan-row${done ? ' is-done' : ''}${skipped ? ' is-skipped' : ''}${v.overdue ? ' is-overdue' : ''}`}
       onClick={() => ui.open({ type: 'plan', item })}
@@ -76,6 +95,7 @@ export function PlanRow({ v, category, account, showCategory }: { v: PlanItemVie
         {item.status === 'partial' && !isForeign && <span className="amount-sub">осталось</span>}
       </div>
     </div>
+    </Swipeable>
   );
 }
 
@@ -83,6 +103,23 @@ export function TxRow({ tx, category, account, toAccount }: { tx: Transaction; c
   const isTransfer = tx.kind === 'transfer';
   const title = tx.note || (isTransfer ? 'Перевод' : category?.name ?? 'Без категории');
   return (
+    <Swipeable
+      right={{
+        label: 'Повторить',
+        icon: <Repeat size={20} />,
+        tone: 'brand',
+        onAction: async () => ui.toast('Повторено сегодня', await repeatTransaction(tx.id))
+      }}
+      left={[
+        { label: 'Изменить', icon: <Pencil size={18} />, tone: 'neutral', onAction: () => ui.open({ type: 'tx', tx }) },
+        {
+          label: 'Удалить',
+          icon: <Trash2 size={18} />,
+          tone: 'danger',
+          onAction: async () => ui.toast('Операция удалена', await deleteTransaction(tx.id))
+        }
+      ]}
+    >
     <button type="button" className="tx-row" onClick={() => ui.open({ type: 'tx', tx })}>
       {isTransfer ? <CatBadge emoji="⇄" color="#64748b" /> : <CatBadge emoji={category?.emoji} color={category?.color} />}
       <span className="tx-main">
@@ -111,5 +148,6 @@ export function TxRow({ tx, category, account, toAccount }: { tx: Transaction; c
         {tx.currency !== 'UAH' && <span className="amount-sub">{fmt(tx.baseAmount)}</span>}
       </span>
     </button>
+    </Swipeable>
   );
 }

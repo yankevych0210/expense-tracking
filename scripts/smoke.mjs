@@ -78,6 +78,63 @@ await p.waitForTimeout(500);
 await go('plan');
 expect('Расходов в новом периоде (6 регулярных + рассрочка)', await p.locator('.plan-row').count(), 7);
 
+// ── Быстрые траты ──
+await go('overview');
+const freeQ = await hero();
+await p.locator('.quick-chip', { hasText: 'Кофе' }).first().click();
+await p.waitForTimeout(400);
+expect('Быстрая трата «Кофе» одним касанием', await hero(), freeQ - 85);
+
+// Закрепить новую трату из формы
+await p.locator('.tab-fab').click();
+await p.locator('.amount-input input').fill('150');
+await p.locator('.cat-pick', { hasText: 'Кафе' }).click();
+await p.getByPlaceholder('Например: Сильпо').fill('Шаурма');
+await p.locator('.switch-row', { hasText: 'Закрепить' }).click();
+await p.getByRole('button', { name: 'Записать' }).click();
+await p.waitForTimeout(400);
+expect('Закреплённая трата появилась в полосе', await p.locator('.quick-chip:not(.is-suggested)', { hasText: 'Шаурма' }).count(), 1);
+
+// ── Свайпы (эмуляция касания) ──
+const swipe = async (locator, dx) => {
+  await locator.evaluate((el, dx) => {
+    const r = el.getBoundingClientRect();
+    const y = r.top + r.height / 2, x0 = r.left + r.width / 2;
+    const ev = (type, x) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, isPrimary: true }));
+    ev('pointerdown', x0);
+    for (let i = 1; i <= 8; i++) ev('pointermove', x0 + (dx * i) / 8);
+    ev('pointerup', x0 + dx);
+  }, dx);
+  await p.waitForTimeout(400);
+};
+await go('overview');
+const cashS = await stat(0);
+await go('plan');
+await swipe(p.locator('.swipe-content', { hasText: 'Подписки' }), 140);
+await go('overview');
+expect('Свайп вправо по статье = оплачено', await stat(0), cashS - 450);
+
+await go('plan');
+const before = await p.locator('.plan-row').count();
+await swipe(p.locator('.swipe-content', { hasText: 'Отложить на отпуск' }), -170);
+expect('Свайп влево открывает действия', await p.locator('.swipe-action').count(), 2);
+await p.locator('.swipe-action', { hasText: 'Удалить' }).click();
+await p.waitForTimeout(400);
+expect('Удаление из свайпа', await p.locator('.plan-row').count(), before - 1);
+
+await go('transactions');
+await p.getByRole('tab', { name: 'Всё время' }).click();
+await p.waitForTimeout(200);
+const txBefore = await p.locator('.tx-row').count();
+await swipe(p.locator('.swipe-content', { hasText: 'Шаурма' }).first(), 140);
+expect('Свайп вправо по операции = повторить', await p.locator('.tx-row').count(), txBefore + 1);
+
+// Короткий свайп не срабатывает
+await go('plan');
+const cashBefore = await p.locator('.plan-row.is-done').count();
+await swipe(p.locator('.swipe-content', { hasText: 'Интернет' }), 40);
+expect('Короткий свайп ничего не делает', await p.locator('.plan-row.is-done').count(), cashBefore);
+
 // Личная резервная копия (только если лежит локально в private/)
 const backup = existsSync('private') && readdirSync('private').find(f => f.endsWith('.json'));
 if (backup) {

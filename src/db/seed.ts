@@ -156,15 +156,26 @@ export async function seedDemo() {
     tx(past(4), 'expense', 1240, 'a_main', 'c_food', { note: 'Продукты на неделю' }),
     tx(past(6), 'expense', 185, 'a_main', 'c_cafe', { note: 'Кофе с коллегами' }),
     tx(past(7), 'expense', 420, 'a_cash', 'c_food', { note: 'Рынок' }),
-    tx(past(8), 'expense', 760, 'a_main', 'c_car', { note: 'Такси' })
+    tx(past(8), 'expense', 760, 'a_main', 'c_car', { note: 'Такси' }),
+    tx(past(2), 'expense', 420, 'a_cash', 'c_food', { note: 'Рынок' }),
+    tx(past(1), 'expense', 85, 'a_main', 'c_cafe', { note: 'Кофе' })
   ];
 
   const categories = defaultCategories().map(c =>
     c.id === 'c_food' ? { ...c, limit: 9000 } : c.id === 'c_cafe' ? { ...c, limit: 2500 } : c
   );
 
+  const settings: Settings = {
+    ...baseSettings(pid, 'a_main'),
+    quickTemplates: [
+      { id: 'q_coffee', kind: 'expense', title: 'Кофе', amount: 85, categoryId: 'c_cafe' },
+      { id: 'q_lunch', kind: 'expense', title: 'Обед', amount: 240, categoryId: 'c_cafe' },
+      { id: 'q_bus', kind: 'expense', title: 'Проезд', amount: 30, categoryId: 'c_car' }
+    ]
+  };
+
   await writeAll({
-    settings: baseSettings(pid, 'a_main'),
+    settings,
     accounts,
     categories,
     periods: [period],

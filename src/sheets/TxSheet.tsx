@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react';
 import { ArrowDown, Trash2 } from 'lucide-react';
 import { useApp } from '../lib/context';
 import { ui } from '../lib/store';
-import { deleteTransaction, saveTransaction, type TxDraft } from '../db/ops';
+import { deleteTransaction, saveQuickTemplate, saveTransaction, type TxDraft } from '../db/ops';
+import { rankCategories } from '../lib/quick';
+import { QuickBar } from '../components/QuickBar';
 import { fmt, fromBase, parseAmount, round2, toBase, CURRENCY_SYMBOL } from '../lib/money';
 import { addDays, today } from '../lib/dates';
 import type { Transaction, TxKind } from '../db/types';
-import { Button, Chip, Field, Segmented, Sheet } from '../components/ui';
+import { Button, Chip, Field, Segmented, Sheet, Switch } from '../components/ui';
 
 export function TxSheet({ tx, preset }: { tx?: Transaction; preset?: Partial<TxDraft> }) {
   const { data, summary } = useApp();
@@ -25,11 +27,17 @@ export function TxSheet({ tx, preset }: { tx?: Transaction; preset?: Partial<TxD
   const [note, setNote] = useState(init.note ?? '');
   const [planItemId, setPlanItemId] = useState(init.planItemId ?? '');
   const [error, setError] = useState('');
+  const [pin, setPin] = useState(false);
+  const isNewFree = !tx && !preset?.planItemId;
 
   const account = accounts.find(a => a.id === accountId);
   const toAccount = accounts.find(a => a.id === toAccountId);
   const currency = account?.currency ?? 'UAH';
-  const cats = data.categories.filter(c => c.kind === (kind === 'income' ? 'income' : 'expense') && (!c.archived || c.id === categoryId));
+  const cats = useMemo(
+    () => rankCategories(data.categories.filter(c => c.kind === (kind === 'income' ? 'income' : 'expense') && (!c.archived || c.id === categoryId)), data.transactions),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data.categories, data.transactions, kind]
+  );
   const crossCurrency = kind === 'transfer' && toAccount && toAccount.currency !== currency;
 
   // Открытые статьи плана того же типа — чтобы связать операцию с планом
@@ -64,8 +72,18 @@ export function TxSheet({ tx, preset }: { tx?: Transaction; preset?: Partial<TxD
       date,
       note: note.trim() || undefined
     });
+    if (pin && kind !== 'transfer') {
+      const cat = data.categories.find(c => c.id === categoryId);
+      await saveQuickTemplate({
+        kind,
+        title: note.trim() || cat?.name || (kind === 'income' ? 'Доход' : 'Трата'),
+        amount: round2(toBase(value, currency, settings.rates)),
+        categoryId: categoryId || undefined,
+        accountId
+      });
+    }
     ui.close();
-    ui.toast(tx ? 'Операция обновлена' : 'Операция записана');
+    ui.toast(tx ? 'Операция обновлена' : pin ? 'Записано и закреплено в быстрых тратах' : 'Операция записана');
   };
 
   const pickPlan = (id: string) => {
@@ -123,6 +141,10 @@ export function TxSheet({ tx, preset }: { tx?: Transaction; preset?: Partial<TxD
             { value: 'transfer', label: 'Перевод' }
           ]}
         />
+
+        {isNewFree && kind !== 'transfer' && (
+          <QuickBar compact onDone={ui.close} />
+        )}
 
         <div className={`amount-input kind-${kind}`}>
           <input
@@ -229,6 +251,9 @@ export function TxSheet({ tx, preset }: { tx?: Transaction; preset?: Partial<TxD
               ))}
             </select>
           </Field>
+        )}
+        {isNewFree && kind !== 'transfer' && (
+          <Switch checked={pin} onChange={setPin} label="Закрепить в быстрых тратах" hint="Потом такая операция записывается одним касанием на главном экране" />
         )}
         {error && <div className="form-error">{error}</div>}
         <button type="submit" hidden />

@@ -23,8 +23,20 @@ export interface Settings {
   activePeriodId?: string;
   defaultAccountId?: string;
   onboarded: boolean;
+  /** Закреплённые быстрые траты (одно касание) */
+  quickTemplates?: QuickTemplate[];
   /** Схема данных — для будущих миграций импорта */
   schemaVersion: number;
+}
+
+/** Шаблон быстрой операции */
+export interface QuickTemplate {
+  id: string;
+  kind: Kind;
+  title: string;
+  amount: number;
+  categoryId?: string;
+  accountId?: string;
 }
 
 export type AccountKind = 'card' | 'cash' | 'crypto' | 'savings' | 'other';
