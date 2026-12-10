@@ -4,11 +4,13 @@ import { seedDemo, seedEmpty } from '../db/seed';
 import { importBackup } from '../db/ops';
 import { Button } from '../components/ui';
 import { JoinSyncForm } from '../components/SyncSettings';
+import { pendingJoinCode } from '../sync/link';
+import { ui } from '../lib/store';
 
 export function Onboarding() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [join, setJoin] = useState(false);
+  const [join, setJoin] = useState(() => !!pendingJoinCode());
   const file = useRef<HTMLInputElement>(null);
 
   const run = async (fn: () => Promise<void>) => {
@@ -43,7 +45,7 @@ export function Onboarding() {
 
         {join ? (
           <div className="onb-join">
-            <JoinSyncForm onCancel={() => setJoin(false)} />
+            <JoinSyncForm onCancel={() => setJoin(false)} onDone={() => ui.setTab('overview')} />
           </div>
         ) : (
         <div className="onb-actions">

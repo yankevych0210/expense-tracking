@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react';
-import { AlertTriangle, CloudCheck, CloudOff, Copy, Eye, EyeOff, Link2, LockKeyhole, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, CloudCheck, CloudOff, Copy, Eye, EyeOff, Link2, LockKeyhole, QrCode as QrIcon, RefreshCw, ScanLine } from 'lucide-react';
 import { ui } from '../lib/store';
-import { createSync, disconnectSync, joinSync, syncCode, syncNow, useSyncStatus, type SyncStatus } from '../sync/engine';
+import { createSync, disconnectSync, joinSync, syncCode, syncNow, syncSecret, useSyncStatus, type SyncStatus } from '../sync/engine';
+import { formatCode } from '../sync/crypto';
+import { clearPendingJoin, joinLink, pendingJoinCode } from '../sync/link';
+import { QrCode } from './QrCode';
+import { QrScanner } from './QrScanner';
 import { Button, SectionTitle } from './ui';
 
 function ago(ts: number | undefined, now: number) {
@@ -52,7 +56,14 @@ function StatusLine({ st }: { st: SyncStatus }) {
 
 /** Ввод кода с другого устройства. Используется в настройках и на стартовом экране */
 export function JoinSyncForm({ onDone, onCancel }: { onDone?: () => void; onCancel?: () => void }) {
-  const [code, setCode] = useState('');
+  // Код из открытой ссылки-приглашения (QR, отсканированный камерой телефона)
+  const [fromLink] = useState(() => pendingJoinCode());
+  const [code, setCode] = useState(() => (fromLink ? formatCode(fromLink) : ''));
+  const [scan, setScan] = useState(false);
+  const onScan = useCallback((c: string) => {
+    setScan(false);
+    setCode(formatCode(c));
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submit = async () => {
@@ -60,6 +71,7 @@ export function JoinSyncForm({ onDone, onCancel }: { onDone?: () => void; onCanc
     setError('');
     try {
       await joinSync(code);
+      clearPendingJoin();
       ui.toast('Устройство подключено');
       onDone?.();
     } catch (e) {
@@ -88,15 +100,28 @@ export function JoinSyncForm({ onDone, onCancel }: { onDone?: () => void; onCanc
         autoComplete="off"
         autoCapitalize="characters"
         spellCheck={false}
-        autoFocus
+        autoFocus={!fromLink}
       />
       <p className="field-hint">
-        На том устройстве: Настройки → Синхронизация → «Показать код». Данные этого устройства заменятся общими.
+        {fromLink
+          ? 'Код получен по QR-коду. Нажмите «Подключить» — данные этого устройства заменятся общими.'
+          : 'На том устройстве: Настройки → Синхронизация → «Показать». Данные этого устройства заменятся общими.'}
       </p>
+      <button type="button" className="link-btn small" onClick={() => setScan(true)}>
+        <ScanLine size={15} /> Сканировать QR-код
+      </button>
+      {scan && <QrScanner onResult={onScan} onClose={() => setScan(false)} />}
       {error && <p className="sync-error">{error}</p>}
       <div className="sync-actions">
         {onCancel && (
-          <Button variant="ghost" onClick={onCancel} disabled={busy}>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              clearPendingJoin();
+              onCancel();
+            }}
+            disabled={busy}
+          >
             Отмена
           </Button>
         )}
@@ -110,7 +135,15 @@ export function JoinSyncForm({ onDone, onCancel }: { onDone?: () => void; onCanc
 
 export function SyncSettingsCard() {
   const st = useSyncStatus();
-  const [mode, setMode] = useState<'idle' | 'join'>('idle');
+  const [mode, setMode] = useState<'idle' | 'join'>(() => (pendingJoinCode() && !st.enabled ? 'join' : 'idle'));
+
+  // Открыли ссылку-приглашение на уже подключённом устройстве
+  useEffect(() => {
+    const pending = pendingJoinCode();
+    if (!pending || !st.enabled) return;
+    clearPendingJoin();
+    ui.toast(pending === syncSecret() ? 'Это устройство уже подключено к этому коду' : 'Синхронизация уже включена. Чтобы сменить код, сначала отключите её');
+  }, [st.enabled]);
   const [showCode, setShowCode] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -174,7 +207,12 @@ export function SyncSettingsCard() {
               </button>
             </div>
             {showCode ? (
-              <>
+              <div className="sync-share">
+                <QrCode text={joinLink(syncSecret())} label="QR-код для подключения другого устройства" />
+                <div className="sync-share-text">
+                <p className="sync-share-lead">
+                  <QrIcon size={15} /> Отсканируйте камерой другого устройства или введите код:
+                </p>
                 <code className="sync-code" data-testid="sync-code">
                   {syncCode()
                     .split('-')
@@ -189,10 +227,11 @@ export function SyncSettingsCard() {
                   <Copy size={14} /> Скопировать код
                 </button>
                 <p className="field-hint">
-                  Введите его на другом устройстве: Настройки → Синхронизация → «У меня есть код». Кто знает код, видит ваши данные — не
-                  отправляйте его посторонним.
+                  В приложении: «У меня есть код» → «Сканировать QR-код». Кто знает код, видит ваши данные — не показывайте его
+                  посторонним.
                 </p>
-              </>
+                </div>
+              </div>
             ) : (
               <code className="sync-code is-hidden" aria-hidden="true">
                 ••••-••••-••••-••••-••••-••••

@@ -96,6 +96,7 @@ export function useSyncStatus(): SyncStatus {
 
 export const syncEnabled = () => !!cfg;
 export const syncCode = () => (cfg ? formatCode(cfg.secret) : '');
+export const syncSecret = () => cfg?.secret ?? '';
 
 let lastTs = 0;
 /** Монотонное время правки: не меньше уже виденных чужих правок */

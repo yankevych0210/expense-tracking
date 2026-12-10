@@ -2,9 +2,11 @@
 // Запуск: npm run dev (в другом окне), затем npm run test:sync   (URL=... чтобы сменить адрес)
 import { chromium } from 'playwright';
 import { browserPath } from './browser.mjs';
+import jsQR from 'jsqr';
 
 const URL = process.env.URL ?? 'http://localhost:5173/';
-const b = await chromium.launch({ executablePath: browserPath() });
+// Поддельная камера — чтобы проверить, что сканер QR запускается
+const b = await chromium.launch({ executablePath: browserPath(), args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 const errors = [];
 let failed = 0;
 const num = s => Number(s.replace('−', '-').replace(/[^\d-]/g, ''));
@@ -13,12 +15,12 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ': ' + detail : ''}`);
 };
 
-async function device(name) {
+async function device(name, path = '') {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU' });
-  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new globalThis.URL(URL).origin });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write', 'camera'], { origin: new globalThis.URL(URL).origin });
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(`${name}: ${e.message}`));
-  await p.goto(URL);
+  await p.goto(URL + path);
   return { ctx, p };
 }
 
@@ -137,6 +139,40 @@ await go(B.p, 'settings');
 const rA = await A.p.locator('.rate input').first().inputValue();
 const rB = await B.p.locator('.rate input').first().inputValue();
 check('Конфликт: сошлись к последней правке (42)', rA === '42' && rB === '42', `${rA} / ${rB}`);
+
+// ── QR-код: читается и ведёт на подключение ──
+await go(A.p, 'settings');
+await A.p.locator('#sync').getByRole('button', { name: 'Показать' }).click();
+const pixels = await A.p.locator('#sync svg.qr').evaluate(async svg => {
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg).replaceAll('var(--qr-light)', '#fff').replaceAll('var(--qr-dark)', '#000'));
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = c.height = 400;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, 400, 400);
+  return Array.from(ctx.getImageData(0, 0, 400, 400).data);
+});
+const qr = jsQR(Uint8ClampedArray.from(pixels), 400, 400);
+const link = qr?.data ?? '';
+check('QR читается и содержит ссылку с кодом', link.startsWith(URL.replace(/\/$/, '')) && link.includes('#join=' + code.replace(/-/g, '')));
+const Q = await device('Q', link.slice(link.indexOf('#')));
+await Q.p.locator('#sync-code').waitFor();
+check('Ссылка из QR открывает подключение с готовым кодом', (await Q.p.locator('#sync-code').inputValue()) === code);
+check('Код убран из адреса', !(await Q.p.evaluate(() => location.href)).includes('join='));
+await Q.p.getByRole('button', { name: 'Подключить' }).click();
+await Q.p.waitForSelector('.hero', { timeout: 10000 });
+check('Подключение по QR: те же данные', (await hero(Q.p)) === (await hero(A.p)));
+
+// Сканер: камера включается, закрывается без ошибок
+const S = await device('S');
+await S.p.getByText('Подключить к другому устройству').click();
+await S.p.getByText('Сканировать QR-код').click();
+await S.p.locator('.scanner').waitFor();
+await S.p.waitForFunction(() => document.querySelector('.scanner-video')?.readyState >= 2, null, { timeout: 8000 }).catch(() => {});
+check('Сканер: камера показывает видео', await S.p.evaluate(() => document.querySelector('.scanner-video')?.readyState >= 2));
+await S.p.getByRole('button', { name: 'Закрыть сканер' }).click();
+check('Сканер закрывается', (await S.p.locator('.scanner').count()) === 0);
 
 // ── Неверный код ──
 const C = await device('C');

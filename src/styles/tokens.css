@@ -43,6 +43,13 @@
   --sh-3: 0 24px 60px -18px rgba(10, 22, 18, 0.35);
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* QR и сканер — одинаковые в обеих темах: камеры лучше читают тёмное на белом */
+  --qr-dark: #0d1a15;
+  --qr-light: #ffffff;
+  --camera-bg: #000000;
+  --camera-scrim: rgba(0, 0, 0, 0.55);
+  --camera-glass: rgba(255, 255, 255, 0.16);
   --tabbar-h: 64px;
 }
 

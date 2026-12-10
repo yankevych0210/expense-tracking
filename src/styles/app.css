@@ -766,7 +766,7 @@ textarea.input { height: auto; padding: 11px 13px; resize: vertical; min-height:
 .sync-off { margin-top: 12px; }
 .link-btn.is-danger { color: var(--neg); }
 .sync-join { display: flex; flex-direction: column; gap: 8px; text-align: left; }
-.sync-code-input { font-family: ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: 0.04em; text-transform: uppercase; }
+.sync-code-input { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 16px; letter-spacing: 0; padding-inline: 12px; text-transform: uppercase; }
 .sync-code-input::placeholder { text-transform: none; letter-spacing: 0.02em; }
 .sync-join .sync-actions { margin-top: 6px; }
 .sync-error { color: var(--neg); font-size: 13.5px; line-height: 1.4; }
@@ -774,3 +774,16 @@ textarea.input { height: auto; padding: 11px 13px; resize: vertical; min-height:
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+.sync-share { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.sync-share .qr { flex-shrink: 0; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
+.sync-share-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.sync-share-lead { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; color: var(--text-2); line-height: 1.4; }
+.sync-share-lead svg { flex-shrink: 0; margin-top: 1px; color: var(--brand-ink); }
+@media (max-width: 520px) { .sync-share { justify-content: center; } .sync-share .qr { width: 188px; height: 188px; } }
+
+.scanner { position: fixed; inset: 0; z-index: 200; background: var(--camera-bg); display: grid; place-items: center; animation: fadeIn .2s var(--ease); }
+.scanner-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scanner-frame { position: relative; width: min(68vw, 280px); aspect-ratio: 1; border-radius: 28px; box-shadow: 0 0 0 100vmax var(--camera-scrim); outline: 3px solid var(--accent); outline-offset: -3px; }
+.scanner-close { position: absolute; top: calc(env(safe-area-inset-top) + 14px); right: 14px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--camera-glass); color: var(--qr-light); backdrop-filter: blur(8px); }
+.scanner-hint { position: absolute; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 40px); text-align: center; color: var(--qr-light); font-size: 15px; line-height: 1.45; text-wrap: balance; }
+.scanner-hint.is-error { background: color-mix(in srgb, var(--neg) 90%, transparent); border-radius: 14px; padding: 12px 14px; }
