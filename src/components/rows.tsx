@@ -8,6 +8,7 @@ import { deletePlanItem, deleteTransaction, repeatTransaction, togglePlanItem } 
 import { ui } from '../lib/store';
 import { CatBadge, CheckCircle } from './ui';
 import { Swipeable } from './Swipeable';
+import { CategoryIcon } from '../lib/icons';
 
 export async function quickToggle(v: PlanItemView) {
   const wasDone = v.item.status === 'done' || v.item.status === 'skipped';
@@ -72,7 +73,7 @@ export function PlanRow({
         <div className="plan-meta">
           {showCategory && category && (
             <span className="meta-cat">
-              {category.emoji} {category.name}
+              <CategoryIcon category={category} size={12} /> {category.name}
             </span>
           )}
           {item.dueDate && !done && !skipped && (
@@ -136,7 +137,7 @@ export function TxRow({ tx, category, account, toAccount }: { tx: Transaction; c
       ]}
     >
     <button type="button" className="tx-row" onClick={() => ui.open({ type: 'tx', tx })}>
-      {isTransfer ? <CatBadge emoji="⇄" color="#64748b" /> : <CatBadge emoji={category?.emoji} color={category?.color} />}
+      {isTransfer ? <CatBadge iconKey="transfer" /> : <CatBadge category={category} color={category?.color} />}
       <span className="tx-main">
         <span className="tx-title">{title}</span>
         <span className="tx-sub">

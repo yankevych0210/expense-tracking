@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { X } from 'lucide-react';
 
 export interface SwipeAction {
   label: string;
@@ -174,17 +173,3 @@ export function Swipeable({ children, right, left = [], className = '' }: Props)
   );
 }
 
-const HINT_KEY = 'kopilka.hint.swipe';
-export function SwipeHint({ text, id }: { text: string; id: string }) {
-  const k = `${HINT_KEY}.${id}`;
-  const [shown, setShown] = useState(() => !localStorage.getItem(k));
-  if (!shown) return null;
-  return (
-    <div className="swipe-hint">
-      <span>{text}</span>
-      <button type="button" aria-label="Скрыть подсказку" onClick={() => { localStorage.setItem(k, '1'); setShown(false); }}>
-        <X size={16} />
-      </button>
-    </div>
-  );
-}

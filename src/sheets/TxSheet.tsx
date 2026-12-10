@@ -9,6 +9,7 @@ import { fmt, fromBase, parseAmount, round2, toBase, CURRENCY_SYMBOL } from '../
 import { addDays, today } from '../lib/dates';
 import type { Transaction, TxKind } from '../db/types';
 import { Button, Chip, Field, Segmented, Sheet, Switch } from '../components/ui';
+import { CategoryIcon } from '../lib/icons';
 
 export function TxSheet({ tx, preset }: { tx?: Transaction; preset?: Partial<TxDraft> }) {
   const { data, summary } = useApp();
@@ -210,7 +211,7 @@ export function TxSheet({ tx, preset }: { tx?: Transaction; preset?: Partial<TxD
                     style={{ '--c': c.color } as React.CSSProperties}
                     onClick={() => setCategoryId(categoryId === c.id ? '' : c.id)}
                   >
-                    <span className="cat-pick-emoji">{c.emoji}</span>
+                    <span className="cat-pick-icon"><CategoryIcon category={c} size={20} /></span>
                     <span className="cat-pick-name">{c.name}</span>
                   </button>
                 ))}

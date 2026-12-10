@@ -38,10 +38,23 @@ async function run(name, viewport, theme) {
   await shot('7-after-check');
   await page.locator(viewport.width < 960 ? '.tab-fab' : '.sidebar-add').click();
   await shot('8-add-sheet', false);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { location.hash = 'overview'; });
+  await page.reload();
+  await page.getByRole('button', { name: 'Как считается «Свободно»' }).click();
+  await shot('9-free-sheet', false);
+  await page.evaluate(() => { location.hash = 'settings'; });
+  await page.reload();
+  await page.locator('.list-row', { hasText: 'Кафе' }).first().click();
+  await shot('10-category-sheet', false);
   console.log(name, errors.length ? 'ERRORS: ' + errors.join(' | ') : 'no errors');
   await ctx.close();
 }
 
 await run('m', { width: 390, height: 844 }, 'light');
 await run('d', { width: 1440, height: 900 }, 'dark');
+if (process.env.ALL) {
+  await run('md', { width: 390, height: 844 }, 'dark');
+  await run('dl', { width: 1440, height: 900 }, 'light');
+}
 await browser.close();

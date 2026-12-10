@@ -12,6 +12,8 @@ import { QuickBar } from '../components/QuickBar';
 import { BalanceSetupCard } from '../components/BalanceSetup';
 import { BackupReminder } from '../components/BackupReminder';
 import type { CategoryBreakdown } from '../lib/calc';
+import { CategoryIcon } from '../lib/icons';
+import { Tip } from '../components/Tip';
 
 export function Overview() {
   const { data, summary: s, due } = useApp();
@@ -53,9 +55,10 @@ export function Overview() {
       <BackupReminder />
       <section className={`hero${negative ? ' is-negative' : ''}`}>
         <div className="hero-top">
-          <span className="hero-label">
+          <button type="button" className="hero-label hero-help" onClick={() => ui.open({ type: 'free' })} aria-label="Как считается «Свободно»">
             {s.daysLeft > 0 ? `Свободно до ${fmtLong(s.period.end, false)}` : 'Итог периода'}
-          </span>
+            <Info size={14} />
+          </button>
           <button type="button" className="hero-share" onClick={async () => ui.toast((await shareOrCopy(summaryText(s))) === 'copied' ? 'Сводка скопирована' : 'Готово')}>
             <Send size={15} /> Сводка
           </button>
@@ -95,6 +98,11 @@ export function Overview() {
           </button>
         </div>
       </section>
+
+      <Tip id="overview" title="Главное число — «Свободно»">
+        Сколько можно потратить до конца периода, не трогая запланированное: на счетах + ещё придёт − к оплате. Записывайте траты кнопкой «+» —
+        число обновится само. Нажмите на «Свободно», чтобы увидеть расчёт.
+      </Tip>
 
       <QuickBar />
 
@@ -146,7 +154,7 @@ export function Overview() {
               {s.overdue.length ? 'Требует внимания' : 'Ближайшие платежи'}
             </SectionTitle>
             {attention.length === 0 ? (
-              <div className="soft-empty">Нет открытых статей со сроком. Всё под контролем ✨</div>
+              <div className="soft-empty">Нет открытых статей со сроком — всё под контролем</div>
             ) : (
               <div className="rows">
                 {attention.map(v => (
@@ -170,8 +178,8 @@ export function Overview() {
                   return (
                     <div key={l.category.id} className="limit">
                       <div className="limit-head">
-                        <span>
-                          {l.category.emoji} {l.category.name}
+                        <span className="inline-cat">
+                          <CategoryIcon category={l.category} size={15} className="inline-cat-icon" /> {l.category.name}
                         </span>
                         <span className={r > 1 ? 'tone-neg' : ''}>
                           {fmt(l.spent)} <span className="muted">/ {fmt(l.limit)}</span>
@@ -257,7 +265,7 @@ function Breakdown({ items }: { items: CategoryBreakdown[] }) {
       </div>
       {visible.map(r => {
         const isRest = r.categoryId === '_rest';
-        const name = isRest ? `Остальные (${rows.length - LIMIT})` : r.category ? `${r.category.emoji} ${r.category.name}` : 'Без категории';
+        const name = isRest ? `Остальные (${rows.length - LIMIT})` : r.category ? r.category.name : 'Без категории';
         const color = r.category?.color ?? '#8d9894';
         const label = `${name}: потрачено ${fmt(r.fact)}, ещё по плану ${fmt(r.plan)}`;
         return (

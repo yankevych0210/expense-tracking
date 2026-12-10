@@ -21,7 +21,8 @@ import { fmt, parseAmount, CURRENCY_SYMBOL } from '../lib/money';
 import { fmtShort, monthPeriod, today } from '../lib/dates';
 import { CURRENCIES, type Account, type AccountKind, type Category, type Currency, type Installment, type Kind, type Period } from '../db/types';
 import { ACCOUNT_KIND_LABEL } from '../screens/Accounts';
-import { Button, Chip, Field, Segmented, Sheet, Switch } from '../components/ui';
+import { CatBadge, Button, Chip, Field, Segmented, Sheet, Switch } from '../components/ui';
+import { CATEGORY_ICONS, categoryIconKey } from '../lib/icons';
 
 function Swatches({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
@@ -155,11 +156,10 @@ export function BalanceSheet({ account, balance }: { account: Account; balance: 
 
 /* ───────────── Категория ───────────── */
 
-const EMOJIS = ['🛒', '🍔', '☕', '🍕', '🏠', '💡', '📱', '🌐', '💳', '🏦', '🩺', '💊', '🐶', '🐱', '🚗', '⛽', '🚕', '🚌', '💅', '💇', '👕', '🛋️', '🎁', '🎄', '✈️', '🏖️', '🎓', '📚', '🎮', '🎬', '🏋️', '👶', '💼', '🧑‍💻', '🪙', '↩️', '💰', '📦', '🔧', '❤️'];
 
 export function CategorySheet({ category, kind }: { category?: Category; kind: Kind }) {
   const [name, setName] = useState(category?.name ?? '');
-  const [emoji, setEmoji] = useState(category?.emoji ?? (kind === 'income' ? '💰' : '📦'));
+  const [icon, setIcon] = useState(category ? categoryIconKey(category) : kind === 'income' ? 'coins' : 'other');
   const [color, setColor] = useState(category?.color ?? SWATCHES[0]);
   const [limit, setLimit] = useState(category?.limit ? String(category.limit) : '');
   const [error, setError] = useState('');
@@ -167,7 +167,7 @@ export function CategorySheet({ category, kind }: { category?: Category; kind: K
   const submit = async () => {
     if (!name.trim()) return setError('Введите название');
     const l = parseAmount(limit);
-    await saveCategory({ id: category?.id, kind, name: name.trim(), emoji, color, limit: kind === 'expense' && l > 0 ? l : undefined });
+    await saveCategory({ id: category?.id, kind, name: name.trim(), icon, emoji: undefined, color, limit: kind === 'expense' && l > 0 ? l : undefined });
     ui.close();
     ui.toast(category ? 'Категория обновлена' : 'Категория добавлена');
   };
@@ -201,16 +201,22 @@ export function CategorySheet({ category, kind }: { category?: Category; kind: K
     >
       <form className="form" onSubmit={e => (e.preventDefault(), submit())}>
         <div className="cat-preview" style={{ '--c': color } as React.CSSProperties}>
-          <span className="cat-badge" style={{ '--c': color, width: 56, height: 56, fontSize: 28 } as React.CSSProperties}>
-            {emoji}
-          </span>
+          <CatBadge iconKey={icon} color={color} size={56} />
           <input className="input" data-autofocus value={name} onChange={e => (setName(e.target.value), setError(''))} placeholder="Название" aria-label="Название" />
         </div>
         <Field label="Иконка" group>
-          <div className="emoji-grid">
-            {EMOJIS.map(e => (
-              <button key={e} type="button" className={`emoji${emoji === e ? ' is-active' : ''}`} onClick={() => setEmoji(e)}>
-                {e}
+          <div className="icon-grid" style={{ '--c': color } as React.CSSProperties}>
+            {Object.entries(CATEGORY_ICONS).map(([key, { icon: Icon, label }]) => (
+              <button
+                key={key}
+                type="button"
+                className={`icon-pick${icon === key ? ' is-active' : ''}`}
+                onClick={() => setIcon(key)}
+                aria-label={label}
+                aria-pressed={icon === key}
+                title={label}
+              >
+                <Icon size={20} />
               </button>
             ))}
           </div>

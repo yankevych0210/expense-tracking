@@ -6,6 +6,7 @@ import { accountBalance } from '../lib/calc';
 import { addInstallmentToPeriod } from '../db/ops';
 import type { AccountKind } from '../db/types';
 import { Button, Progress, SectionTitle } from '../components/ui';
+import { Tip } from '../components/Tip';
 
 export const ACCOUNT_ICONS: Record<AccountKind, typeof Wallet> = {
   card: CreditCard,
@@ -52,6 +53,11 @@ export function Accounts() {
           </Button>
         </div>
       </section>
+
+      <Tip id="accounts" title="Счета — где лежат деньги">
+        Карты, наличные, накопления, крипта — каждый в своей валюте. Если сумма разошлась с банком, нажмите «Уточнить баланс» на счёте:
+        разница учтётся без лишней операции.
+      </Tip>
 
       <div className="acc-grid">
         {balances.map(({ a, bal }) => {
@@ -121,7 +127,7 @@ export function Accounts() {
                         <span>
                           {i.paymentsDone} из {i.paymentsTotal} платежей
                         </span>
-                        <span>{left === 0 ? 'Выплачено 🎉' : `осталось ${fmt(left * i.payment)}`}</span>
+                        <span>{left === 0 ? 'Выплачено' : `осталось ${fmt(left * i.payment)}`}</span>
                       </span>
                     </button>
                     {period && left > 0 && (

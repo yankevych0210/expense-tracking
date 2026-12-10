@@ -7,7 +7,8 @@ import { fmtDayHeader } from '../lib/dates';
 import type { Transaction, TxKind } from '../db/types';
 import { Button, Chip, Empty, Segmented } from '../components/ui';
 import { TxRow } from '../components/rows';
-import { SwipeHint } from '../components/Swipeable';
+import { Tip } from '../components/Tip';
+import { CategoryIcon } from '../lib/icons';
 
 type KindFilter = 'all' | TxKind;
 
@@ -114,7 +115,7 @@ export function Transactions() {
           <Chip active={!catId} onClick={() => setCatId('')}>Все категории</Chip>
           {usedCats.map(c => (
             <Chip key={c.id} active={catId === c.id} onClick={() => setCatId(catId === c.id ? '' : c.id)}>
-              {c.emoji} {c.name}
+              <CategoryIcon category={c} size={14} /> {c.name}
             </Chip>
           ))}
         </div>
@@ -144,7 +145,9 @@ export function Transactions() {
         />
       ) : (
         <div className="days">
-          <SwipeHint id="tx" text="Смахните операцию вправо — повторить сегодня, влево — изменить или удалить" />
+          <Tip id="tx" title="Операции — реальные движения денег" touch="Смахните операцию вправо — повторить сегодня, влево — изменить или удалить.">
+            Оплаты по плану попадают сюда сами. Траты вне плана уменьшают «Свободно» — для частых покупок есть быстрые кнопки на «Обзоре».
+          </Tip>
           {days.map(([date, txs]) => {
             const net = txs.reduce((s, t) => s + (t.kind === 'income' ? t.baseAmount : t.kind === 'expense' ? -t.baseAmount : 0), 0);
             return (

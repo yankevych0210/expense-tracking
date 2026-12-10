@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ChevronRight, Download, FileUp, Monitor, Moon, Plus, RefreshCw, Smartphone, Sun, Trash2 } from 'lucide-react';
+import { ChevronRight, Download, Lightbulb, FileUp, Monitor, Moon, Plus, RefreshCw, Smartphone, Sun, Trash2 } from 'lucide-react';
 import { useApp } from '../lib/context';
 import { ui } from '../lib/store';
 import { fmt } from '../lib/money';
@@ -13,6 +13,7 @@ import { QuickSettings } from '../components/QuickSettings';
 import { ReminderSettingsCard } from '../components/ReminderSettings';
 import { SyncSettingsCard } from '../components/SyncSettings';
 import { RatesCard } from '../components/RatesCard';
+import { resetTips } from '../components/Tip';
 import { useSyncStatus } from '../sync/engine';
 
 export function SettingsScreen() {
@@ -73,7 +74,7 @@ export function SettingsScreen() {
         <div className="list">
           {cats.map(c => (
             <button key={c.id} type="button" className="list-row" onClick={() => ui.open({ type: 'category', category: c, kind: c.kind })}>
-              <CatBadge emoji={c.emoji} color={c.color} size={32} />
+              <CatBadge category={c} color={c.color} size={32} />
               <span className="list-main">
                 <span>{c.name}</span>
                 {c.limit ? <span className="list-sub">Лимит {fmt(c.limit)} на период</span> : null}
@@ -134,6 +135,17 @@ export function SettingsScreen() {
                 Последняя: {backupAgo(s.backup?.lastAt)}
               </span>
             </span>
+          </button>
+          <button
+            type="button"
+            className="list-row"
+            onClick={() => {
+              resetTips();
+              ui.toast('Подсказки снова появятся на экранах');
+            }}
+          >
+            <Lightbulb size={18} />
+            <span className="list-main">Показать подсказки заново</span>
           </button>
           <button type="button" className="list-row" onClick={() => file.current?.click()}>
             <FileUp size={18} />

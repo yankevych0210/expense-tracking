@@ -22,6 +22,10 @@ const num = s => Number(s.replace('−', '-').replace(/[^\d-]/g, ''));
 const hero = async () => num(await p.locator('.hero-value').innerText());
 const stat = async i => num(await p.locator('.hs-value').nth(i).innerText());
 const same = (name, got, want) => { const ok = got === want; if (!ok) failed++; console.log(`${ok ? '✓' : '✗'} ${name}: ${got}${ok ? '' : ' (ожидалось ' + want + ')'}`); };
+const readSettingsLike = (store, key) => p.evaluate(([store, key]) => new Promise(res => {
+  const q = indexedDB.open('kopilka');
+  q.onsuccess = () => { const g = q.result.transaction(store).objectStore(store).get(key); g.onsuccess = () => { res(g.result); q.result.close(); }; };
+}), [store, key]);
 const expect = (name, got, want) => {
   const ok = Math.abs(got - want) <= 1;
   if (!ok) failed++;
@@ -174,6 +178,47 @@ if (bell > 0) {
   expect('Счётчик после оплаты из напоминаний', after, bell - 1);
 }
 
+// ── Иконки вместо эмодзи и подсказки ──
+const emojiOnScreen = () => p.evaluate(() => (document.body.innerText.match(/\p{Extended_Pictographic}/gu) || []).join(''));
+for (const tab of ['overview', 'plan', 'transactions', 'accounts', 'settings']) {
+  await go(tab);
+  same(`Нет эмодзи на экране «${tab}»`, await emojiOnScreen(), '');
+}
+await go('overview');
+expect('Значки категорий — иконки (svg)', await p.locator('.cat-badge svg').count() > 0 ? 1 : 0, 1);
+// «Свободно» объясняется на цифрах пользователя
+await p.getByRole('button', { name: 'Как считается «Свободно»' }).click();
+await p.locator('.free-explain').waitFor();
+expect('Расчёт «Свободно» = главному числу', num(await p.locator('.fe-total .fe-val').innerText()), await p.evaluate(() => Number(document.querySelector('.hero-value').textContent.replace('−', '-').replace(/[^\d-]/g, ''))));
+await p.locator('.sheet').getByRole('button', { name: 'Понятно' }).click();
+await p.waitForTimeout(300);
+// подсказка «Обзора»: скрыть → не возвращается → сброс в настройках возвращает
+expect('Подсказка на «Обзоре» при первом заходе', await p.locator('.tip', { hasText: 'Главное число' }).count(), 1);
+await p.locator('.tip', { hasText: 'Главное число' }).getByRole('button', { name: 'Понятно' }).click();
+await go('overview');
+expect('Скрытая подсказка не возвращается', await p.locator('.tip', { hasText: 'Главное число' }).count(), 0);
+for (const [tab, text] of [['plan', 'чек-лист'], ['transactions', 'реальные движения'], ['accounts', 'где лежат деньги']]) {
+  await go(tab);
+  if (tab === 'transactions') { await p.getByRole('tab', { name: 'Всё время' }).click(); await p.waitForTimeout(200); }
+  expect(`Подсказка на «${tab}»`, await p.locator('.tip', { hasText: text }).count(), 1);
+}
+await go('settings');
+await p.getByRole('button', { name: 'Показать подсказки заново' }).click();
+await go('overview');
+expect('«Показать подсказки заново» возвращает их', await p.locator('.tip', { hasText: 'Главное число' }).count(), 1);
+// выбор иконки категории
+await go('settings');
+await p.locator('.list-row', { hasText: 'Кафе и досуг' }).click();
+await p.locator('.sheet .icon-pick[aria-label="Кино"]').click();
+await p.locator('.sheet').getByRole('button', { name: 'Сохранить' }).click();
+await p.waitForTimeout(300);
+same('Иконка категории сохранилась', (await readSettingsLike('categories', 'c_cafe')).icon, 'movies');
+// старая категория с эмодзи (копия/синхронизация до v0.11) показывается иконкой
+await p.evaluate(() => new Promise(res => { const q = indexedDB.open('kopilka'); q.onsuccess = () => { const tx = q.result.transaction('categories', 'readwrite'); const st = tx.objectStore('categories'); const g = st.get('c_pets'); g.onsuccess = () => { const v = g.result; delete v.icon; v.emoji = '🐶'; st.put(v); }; tx.oncomplete = () => { q.result.close(); res(); }; }; }));
+await go('settings');
+const petRow = p.locator('.list-row', { hasText: 'Питомец' });
+same('Старая категория с эмодзи — иконкой, без эмодзи', (await petRow.locator('.cat-badge svg').count()) === 1 && !(/\p{Extended_Pictographic}/u.test(await petRow.innerText())), true);
+
 // ── Напоминание о резервной копии раз в неделю ──
 const patchSettings = patch => p.evaluate(patch => new Promise((res, rej) => {
   const q = indexedDB.open('kopilka');
@@ -230,6 +275,8 @@ await go('overview');
 await go('plan');
 await p.getByRole('tab', { name: 'Свой' }).click();
 await p.waitForTimeout(200);
+// подсказки сдвигают список вниз — скрыть, чтобы ручки были на экране
+while (await p.locator('.tip-ok').count()) { await p.locator('.tip-ok').first().click(); await p.waitForTimeout(150); }
 const titles = () => p.locator('.group-manual .plan-title').allInnerTexts();
 const t0 = await titles();
 expect('Свой порядок: ручка у каждой статьи', await p.locator('.group-manual .drag-handle').count(), t0.length);
@@ -390,6 +437,7 @@ if (backup) {
   await p.waitForSelector('.hero');
   const f = await hero();
   expect(`Восстановление ${backup}: свободно = формуле`, f, (await stat(0)) + (await stat(1)) - (await stat(2)));
+  for (const tab of ['overview', 'plan', 'settings']) { await go(tab); same(`Копия: нет эмодзи на «${tab}»`, await emojiOnScreen(), ''); }
 }
 
 console.log(errors.length ? 'ОШИБКИ: ' + errors.join(' | ') : 'Ошибок в консоли нет');

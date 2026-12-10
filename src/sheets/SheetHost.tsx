@@ -1,6 +1,7 @@
 import { useUI } from '../lib/store';
 import { TxSheet } from './TxSheet';
 import { RemindersSheet } from './RemindersSheet';
+import { FreeSheet } from './FreeSheet';
 import { PlanSheet } from './PlanSheet';
 import { AccountSheet, BalanceSheet, CategorySheet, ConfirmSheet, InstallmentSheet, PeriodSheet, PeriodsSheet } from './MiscSheets';
 
@@ -25,6 +26,8 @@ export function SheetHost() {
       return <PeriodsSheet />;
     case 'reminders':
       return <RemindersSheet />;
+    case 'free':
+      return <FreeSheet />;
     case 'installment':
       return <InstallmentSheet key={sheet.installment?.id ?? 'new-inst'} installment={sheet.installment} />;
     case 'confirm':

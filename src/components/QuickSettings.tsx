@@ -35,7 +35,7 @@ export function QuickSettings() {
             const c = catMap.get(t.categoryId ?? '');
             return (
               <div key={t.id} className="tpl-row">
-                <CatBadge emoji={c?.emoji} color={c?.color} size={32} />
+                <CatBadge category={c} color={c?.color} size={32} />
                 <span className="tpl-main">
                   <span>{t.title}</span>
                   <span>
@@ -69,7 +69,7 @@ export function QuickSettings() {
               const c = catMap.get(q.categoryId ?? '');
               return (
                 <div key={`${q.title}${q.amount}${q.categoryId}`} className="tpl-row">
-                  <CatBadge emoji={c?.emoji} color={c?.color} size={32} />
+                  <CatBadge category={c} color={c?.color} size={32} />
                   <span className="tpl-main">
                     <span>{q.title}</span>
                     <span>

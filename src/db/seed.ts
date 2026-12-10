@@ -9,30 +9,30 @@ export const SWATCHES = [
   '#2d5a4c', '#0ea5b7', '#a16207', '#64748b'
 ];
 
-const cat = (id: string, kind: Kind, name: string, emoji: string, color: string, order: number): Category => ({
-  id, kind, name, emoji, color, order, archived: false
+const cat = (id: string, kind: Kind, name: string, icon: string, color: string, order: number): Category => ({
+  id, kind, name, icon, color, order, archived: false
 });
 
 export function defaultCategories(): Category[] {
   return [
-    cat('c_food', 'expense', 'Продукты и еда', '🛒', '#008a17', 0),
-    cat('c_cafe', 'expense', 'Кафе и досуг', '☕', '#f47230', 1),
-    cat('c_util', 'expense', 'Коммуналка и связь', '💡', '#f2a600', 2),
-    cat('c_loans', 'expense', 'Кредиты и рассрочки', '💳', '#ec4647', 3),
-    cat('c_health', 'expense', 'Здоровье', '🩺', '#00b894', 4),
-    cat('c_pets', 'expense', 'Питомец', '🐶', '#a16207', 5),
-    cat('c_car', 'expense', 'Авто и транспорт', '🚗', '#64748b', 6),
-    cat('c_beauty', 'expense', 'Красота и уход', '💅', '#ee7fac', 7),
-    cat('c_home', 'expense', 'Дом и интерьер', '🛋️', '#6a4ce2', 8),
-    cat('c_gifts', 'expense', 'Подарки и праздники', '🎁', '#257de0', 9),
-    cat('c_travel', 'expense', 'Путешествия', '✈️', '#0ea5b7', 10),
-    cat('c_other', 'expense', 'Другое', '📦', '#2d5a4c', 11),
-    cat('i_salary', 'income', 'Зарплата', '💼', '#008a17', 0),
-    cat('i_side', 'income', 'Подработка', '🧑‍💻', '#257de0', 1),
-    cat('i_grant', 'income', 'Стипендия', '🎓', '#6a4ce2', 2),
-    cat('i_refund', 'income', 'Возвраты долгов', '↩️', '#f2a600', 3),
-    cat('i_crypto', 'income', 'Крипто', '🪙', '#f47230', 4),
-    cat('i_other', 'income', 'Другое', '➕', '#64748b', 5)
+    cat('c_food', 'expense', 'Продукты и еда', 'groceries', '#008a17', 0),
+    cat('c_cafe', 'expense', 'Кафе и досуг', 'cafe', '#f47230', 1),
+    cat('c_util', 'expense', 'Коммуналка и связь', 'utilities', '#f2a600', 2),
+    cat('c_loans', 'expense', 'Кредиты и рассрочки', 'card', '#ec4647', 3),
+    cat('c_health', 'expense', 'Здоровье', 'health', '#00b894', 4),
+    cat('c_pets', 'expense', 'Питомец', 'pet', '#a16207', 5),
+    cat('c_car', 'expense', 'Авто и транспорт', 'car', '#64748b', 6),
+    cat('c_beauty', 'expense', 'Красота и уход', 'beauty', '#ee7fac', 7),
+    cat('c_home', 'expense', 'Дом и интерьер', 'furniture', '#6a4ce2', 8),
+    cat('c_gifts', 'expense', 'Подарки и праздники', 'gift', '#257de0', 9),
+    cat('c_travel', 'expense', 'Путешествия', 'travel', '#0ea5b7', 10),
+    cat('c_other', 'expense', 'Другое', 'other', '#2d5a4c', 11),
+    cat('i_salary', 'income', 'Зарплата', 'salary', '#008a17', 0),
+    cat('i_side', 'income', 'Подработка', 'freelance', '#257de0', 1),
+    cat('i_grant', 'income', 'Стипендия', 'education', '#6a4ce2', 2),
+    cat('i_refund', 'income', 'Возвраты долгов', 'refund', '#f2a600', 3),
+    cat('i_crypto', 'income', 'Крипто', 'crypto', '#f47230', 4),
+    cat('i_other', 'income', 'Другое', 'plus', '#64748b', 5)
   ];
 }
 

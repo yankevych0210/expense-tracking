@@ -4,10 +4,10 @@ import { fmtLong } from './dates';
 
 export function summaryText(s: PeriodSummary) {
   const lines = [
-    `📊 ${s.period.name} (${fmtLong(s.period.start, false)} – ${fmtLong(s.period.end)})`,
+    `${s.period.name} (${fmtLong(s.period.start, false)} – ${fmtLong(s.period.end)})`,
     '',
-    `💰 На счетах: ${fmt(s.cashNow)}`,
-    `🟢 Свободно до конца периода: ${fmt(s.free)}${s.daysLeft > 0 ? ` (≈ ${fmt(s.perDay)} в день, ${s.daysLeft} дн.)` : ''}`,
+    `На счетах: ${fmt(s.cashNow)}`,
+    `Свободно до конца периода: ${fmt(s.free)}${s.daysLeft > 0 ? ` (≈ ${fmt(s.perDay)} в день, ${s.daysLeft} дн.)` : ''}`,
     '',
     `Доходы: получено ${fmt(s.gotIncome)} из ${fmt(s.planIncome)}, ещё придёт ${fmt(s.toReceive)}`,
     `Расходы: оплачено ${fmt(s.paidExpense)} из ${fmt(s.planExpense)}, осталось ${fmt(s.toPay)}`,
@@ -15,7 +15,7 @@ export function summaryText(s: PeriodSummary) {
     `Выполнено статей: ${s.doneCount} из ${s.totalCount}`
   ];
   if (s.overdue.length) {
-    lines.push('', `⚠️ Просрочено (${s.overdue.length}):`);
+    lines.push('', `Просрочено (${s.overdue.length}):`);
     s.overdue.slice(0, 8).forEach(v => lines.push(`• ${v.item.title} — ${fmt(v.remainingBase)}`));
   }
   return lines.filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n').replace(/\n{3,}/g, '\n\n');

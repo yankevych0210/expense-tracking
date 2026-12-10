@@ -167,7 +167,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .progress-inv { background: rgba(255,255,255,.18); }
 .progress-inv .progress-fill { background: var(--accent); }
 
-.badge { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12.5px; font-weight: 650; white-space: nowrap; }
+.badge { display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12.5px; font-weight: 650; white-space: nowrap; }
 .badge-warn { background: var(--warn-soft); color: var(--warn); }
 .badge-pos { background: var(--pos-soft); color: var(--pos); }
 .badge-done { background: var(--surface-3); color: var(--text-3); }
@@ -504,7 +504,7 @@ textarea.input { height: auto; padding: 11px 13px; resize: vertical; min-height:
   border-radius: 14px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line);
   transition: all .15s;
 }
-.cat-pick-emoji { font-size: 22px; line-height: 1.1; }
+.cat-pick-icon { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 15%, var(--surface)); color: var(--cat-ink); }
 .cat-pick-name { font-size: 11.5px; font-weight: 600; color: var(--text-2); text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
 .cat-pick.is-active { background: color-mix(in srgb, var(--c) 14%, var(--surface)); box-shadow: inset 0 0 0 2px var(--c); }
 .cat-pick.is-active .cat-pick-name { color: var(--text); }
@@ -525,10 +525,6 @@ textarea.input { height: auto; padding: 11px 13px; resize: vertical; min-height:
 .swatch { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; transition: transform .15s; }
 .swatch.is-active { transform: scale(1.08); box-shadow: 0 0 0 3px var(--bg-elev), 0 0 0 5px currentColor; color: #fff; outline: none; }
 .swatch.is-active { box-shadow: 0 0 0 3px var(--bg-elev), 0 0 0 5px var(--text-2); }
-.emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; }
-.emoji { height: 42px; border-radius: 11px; font-size: 21px; display: inline-flex; align-items: center; justify-content: center; }
-.emoji:hover { background: var(--surface-3); }
-.emoji.is-active { background: var(--brand-soft); box-shadow: inset 0 0 0 2px var(--brand-2); }
 .cat-preview { display: flex; align-items: center; gap: 12px; }
 
 .plan-status { background: var(--surface-2); border-radius: var(--r-md); padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
@@ -667,10 +663,6 @@ textarea.input { height: auto; padding: 11px 13px; resize: vertical; min-height:
 .swipe-action.tone-neutral { background: #7b8783; }
 .swipe-action.tone-danger { background: var(--neg); }
 :root[data-theme='dark'] .swipe-action.tone-neutral { background: #3a4844; }
-.swipe-hint { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 10px; border-radius: var(--r-md); background: var(--brand-soft); color: var(--brand-ink); font-size: 13px; font-weight: 550; }
-.swipe-hint span { flex: 1; }
-.swipe-hint button { color: inherit; display: inline-flex; padding: 2px; opacity: .7; }
-@media (pointer: fine) { .swipe-hint { display: none; } }
 
 /* ───────────── Быстрые траты ───────────── */
 .quick { margin-top: 12px; }
@@ -869,3 +861,48 @@ textarea.input { height: auto; padding: 11px 13px; resize: vertical; min-height:
   .bn-actions { width: 100%; padding-left: 50px; }
   .bn-actions .bs-btn { flex: 1; height: 36px; }
 }
+
+/* ───────────── Иконки категорий ───────────── */
+/* Цвет категории, подмешанный к тексту, — читается и в светлой, и в тёмной теме */
+.cat-badge, .cat-pick, .quick-chip, .icon-grid { --cat-ink: color-mix(in srgb, var(--c) 78%, var(--text)); }
+.cat-badge { color: var(--cat-ink); }
+.quick-emoji { color: var(--cat-ink); }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
+.icon-pick { height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--text-2); transition: background-color .15s, color .15s; }
+.icon-pick:hover { background: var(--surface-3); color: var(--text); }
+.icon-pick.is-active { background: color-mix(in srgb, var(--c) 15%, var(--surface)); color: var(--cat-ink); box-shadow: inset 0 0 0 2px var(--c); }
+.inline-cat { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.inline-cat-icon { flex-shrink: 0; color: var(--text-3); }
+.meta-cat { display: inline-flex; align-items: center; gap: 4px; }
+.chip svg { flex-shrink: 0; }
+
+/* ───────────── Подсказки ───────────── */
+.tip {
+  position: relative; display: flex; gap: 12px; align-items: flex-start;
+  margin: 12px 0; padding: 14px 40px 12px 14px; border-radius: var(--r-lg);
+  background: var(--brand-soft); color: var(--text); animation: fadeUp .3s var(--ease);
+}
+.overview > .tip:first-child, .plan > .tip, .accounts > .tip { margin-top: 0; }
+.tip-icon { flex-shrink: 0; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--brand-ink) 12%, transparent); color: var(--brand-ink); }
+.tip-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
+.tip-body strong { font-size: 14.5px; color: var(--text); }
+.tip-ok { align-self: flex-start; margin-top: 4px; height: 30px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 650; color: var(--brand-ink); background: color-mix(in srgb, var(--brand-ink) 12%, transparent); }
+.tip-ok:hover { background: color-mix(in srgb, var(--brand-ink) 18%, transparent); }
+.tip-close { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--text-3); }
+.tip-close:hover { color: var(--text-2); background: color-mix(in srgb, var(--brand-ink) 10%, transparent); }
+
+/* «Свободно» — кнопка с объяснением */
+.hero-help { display: inline-flex; align-items: center; gap: 6px; color: inherit; font: inherit; text-align: left; }
+.hero-help svg { opacity: .65; }
+.hero-help:hover svg { opacity: 1; }
+.free-explain { display: flex; flex-direction: column; gap: 14px; }
+.fe-calc { display: flex; flex-direction: column; border-radius: var(--r-md); background: var(--surface-2); padding: 6px 14px; }
+.fe-row { display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; align-items: baseline; padding: 8px 0; font-size: 14.5px; }
+.fe-row + .fe-row { border-top: 1px solid var(--line); }
+.fe-op { color: var(--text-3); font-weight: 700; text-align: center; }
+.fe-val { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.fe-total { font-weight: 700; }
+.fe-total .fe-val { font-size: 17px; }
+.fe-sub { color: var(--text-2); font-size: 13.5px; }
+.fe-sub .fe-val { font-weight: 600; }
+.fe-notes { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-2); line-height: 1.45; }

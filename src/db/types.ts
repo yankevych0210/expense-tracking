@@ -100,7 +100,10 @@ export interface Category {
   id: string;
   name: string;
   kind: Kind;
-  emoji: string;
+  /** Ключ иконки из lib/icons.tsx (с v0.11) */
+  icon?: string;
+  /** Эмодзи — у категорий до v0.11; показывается через сопоставление с иконкой */
+  emoji?: string;
   color: string;
   /** Лимит на период (UAH) — для «конвертных» трат вроде еды */
   limit?: number;

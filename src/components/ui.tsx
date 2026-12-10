@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { Check, X } from 'lucide-react';
 import type { Currency } from '../db/types';
 import { fmt } from '../lib/money';
+import { CategoryIcon } from '../lib/icons';
+import type { Category } from '../db/types';
 
 /* ───────────── Кнопки ───────────── */
 
@@ -235,10 +237,20 @@ export function Empty({ icon, title, text, action }: { icon: ReactNode; title: s
   );
 }
 
-export function CatBadge({ emoji, color, size = 36 }: { emoji?: string; color?: string; size?: number }) {
+export function CatBadge({
+  category,
+  iconKey,
+  color,
+  size = 36
+}: {
+  category?: Pick<Category, 'icon' | 'emoji' | 'kind'>;
+  iconKey?: string;
+  color?: string;
+  size?: number;
+}) {
   return (
-    <span className="cat-badge" style={{ '--c': color ?? '#8d9894', width: size, height: size, fontSize: size * 0.48 } as React.CSSProperties} aria-hidden="true">
-      {emoji ?? '•'}
+    <span className="cat-badge" style={{ '--c': color ?? 'var(--text-3)', width: size, height: size } as React.CSSProperties} aria-hidden="true">
+      <CategoryIcon category={category} iconKey={iconKey} size={Math.round(size * 0.5)} />
     </span>
   );
 }

@@ -5,6 +5,7 @@ import { ui } from '../lib/store';
 import { fmt } from '../lib/money';
 import { suggestQuick, type QuickItem } from '../lib/quick';
 import { recordQuick } from '../db/ops';
+import { CategoryIcon } from '../lib/icons';
 
 /** Полоса быстрых трат: закреплённые шаблоны + частые траты из истории. Одно касание = операция. */
 export function QuickBar({ onDone, compact }: { onDone?: () => void; compact?: boolean }) {
@@ -70,7 +71,9 @@ export function QuickBar({ onDone, compact }: { onDone?: () => void; compact?: b
               onClick={() => record(q, k)}
               title={q.id ? 'Записать одним касанием' : `Частая трата (${q.uses}×) — записать одним касанием`}
             >
-              <span className="quick-emoji" aria-hidden="true">{c?.emoji ?? '•'}</span>
+              <span className="quick-emoji" aria-hidden="true">
+                <CategoryIcon category={c} size={18} />
+              </span>
               <span className="quick-text">
                 <span className="quick-title">{q.title}</span>
                 <span className={`quick-amount${q.kind === 'income' ? ' tone-pos' : ''}`}>

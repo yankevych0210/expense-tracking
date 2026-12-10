@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, Copy, ListPlus, Plus } from 'lucide-react';
+import { Check, ChevronDown, Copy, GripVertical, ListPlus, Plus } from 'lucide-react';
 import { useApp } from '../lib/context';
 import { ui } from '../lib/store';
 import { fmt } from '../lib/money';
@@ -8,7 +8,7 @@ import type { PlanItemView } from '../lib/calc';
 import type { Kind } from '../db/types';
 import { Button, CatBadge, Chip, Empty, Progress, Segmented } from '../components/ui';
 import { PlanRow } from '../components/rows';
-import { SwipeHint } from '../components/Swipeable';
+import { Tip } from '../components/Tip';
 import { SortableList } from '../components/Sortable';
 import { reorderPlanItems } from '../db/ops';
 
@@ -91,7 +91,7 @@ export function Plan() {
         </div>
         <Progress value={total ? doneSum / total : 0} tone={isExp ? 'brand' : 'pos'} />
         <div className="ps-foot">
-          {openCount ? `Открыто ${openCount} из ${list.length}` : list.length ? 'Все статьи закрыты 🎉' : 'Статей пока нет'}
+          {openCount ? `Открыто ${openCount} из ${list.length}` : list.length ? 'Все статьи закрыты' : 'Статей пока нет'}
         </div>
       </section>
 
@@ -114,9 +114,16 @@ export function Plan() {
         />
       </div>
 
-      {list.length > 0 && <SwipeHint id="plan" text="Смахните строку вправо — отметить оплату, влево — изменить или удалить" />}
+      {list.length > 0 && (
+        <Tip id="plan" title="План — ваш чек-лист на период" touch="Смахните строку вправо — оплачено, влево — изменить или удалить.">
+          Отметьте кружок, когда заплатили: сумма спишется со счёта, а «Свободно» не изменится — она уже была учтена в плане. Регулярные статьи
+          сами переносятся в следующий период.
+        </Tip>
+      )}
       {list.length > 0 && prefs.group === 'manual' && (
-        <SwipeHint id="sort" text="Свой порядок — как в чек-листе: тяните статью за ⋮⋮ справа. На компьютере — мышью или стрелками ↑↓ на ручке" />
+        <Tip id="sort" title="Свой порядок" icon={<GripVertical size={18} />}>
+          Тяните статью за ручку справа, чтобы расставить как удобно. На компьютере можно ещё стрелками ↑↓, выбрав ручку.
+        </Tip>
       )}
 
       {list.length === 0 ? (
@@ -178,7 +185,7 @@ export function Plan() {
                     setPrefs({ collapsed: collapsed ? prefs.collapsed.filter(k => k !== g.key) : [...prefs.collapsed, g.key] })
                   }
                 >
-                  {prefs.group === 'category' && <CatBadge emoji={cat?.emoji} color={cat?.color} size={32} />}
+                  {prefs.group === 'category' && <CatBadge category={cat} color={cat?.color} size={32} />}
                   <span className="group-title">
                     <span>{prefs.group === 'category' ? cat?.name ?? 'Без категории' : g.label}</span>
                     <span className="group-sub">
@@ -188,7 +195,9 @@ export function Plan() {
                   {gLeft > 0.5 ? (
                     <span className={`badge ${isExp ? 'badge-warn' : 'badge-pos'}`}>{fmt(gLeft)}</span>
                   ) : (
-                    <span className="badge badge-done">✓ готово</span>
+                    <span className="badge badge-done">
+                      <Check size={13} strokeWidth={2.6} /> готово
+                    </span>
                   )}
                   <ChevronDown size={18} className={`chev${collapsed ? ' is-collapsed' : ''}`} />
                 </button>

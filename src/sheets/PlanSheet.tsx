@@ -10,6 +10,7 @@ import { exportToCalendar } from './RemindersSheet';
 import { groupTxByPlan, viewPlanItem } from '../lib/calc';
 import { CURRENCIES, type Currency, type Kind, type PlanItem } from '../db/types';
 import { Button, Chip, Field, Progress, Segmented, Sheet, Switch } from '../components/ui';
+import { CategoryIcon } from '../lib/icons';
 
 export function PlanSheet({ item, preset }: { item?: PlanItem; preset?: Partial<PlanItem> }) {
   const { data, period } = useApp();
@@ -242,7 +243,7 @@ export function PlanSheet({ item, preset }: { item?: PlanItem; preset?: Partial<
                 style={{ '--c': c.color } as React.CSSProperties}
                 onClick={() => setCategoryId(categoryId === c.id ? '' : c.id)}
               >
-                <span className="cat-pick-emoji">{c.emoji}</span>
+                <span className="cat-pick-icon"><CategoryIcon category={c} size={20} /></span>
                 <span className="cat-pick-name">{c.name}</span>
               </button>
             ))}
