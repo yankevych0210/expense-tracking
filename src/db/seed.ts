@@ -80,7 +80,7 @@ export async function seedEmpty() {
   const period: Period = { id: uid('p_'), ...m, createdAt: Date.now() };
   const accounts = [acc('a_main', 'Основная карта', 'card', 'UAH', '#2d5a4c', 0), acc('a_cash', 'Наличные', 'cash', 'UAH', '#a16207', 1)];
   await writeAll({
-    settings: baseSettings(period.id, 'a_main'),
+    settings: { ...baseSettings(period.id, 'a_main'), balanceSetup: { done: [] } },
     accounts,
     categories: defaultCategories(),
     periods: [period]

@@ -43,6 +43,7 @@ await fresh();
 await p.getByText('Посмотреть на примере').click();
 await p.waitForSelector('.hero');
 const cash0 = await stat(0), recv0 = await stat(1), pay0 = await stat(2), free0 = await hero();
+expect('Демо: подсказки про балансы нет', await p.locator('.balance-setup').count(), 0);
 expect('Свободно = на счетах + придёт − к оплате', free0, cash0 + recv0 - pay0);
 
 // Отметка расхода: деньги уходят со счёта, «свободно» не меняется
@@ -299,6 +300,32 @@ await p.locator('.nbu-preview').getByRole('tab', { name: 'Монобанк' }).c
 same('Монобанк 429: понятное сообщение', await p.locator('.nbu-preview .sync-error', { hasText: 'раз в несколько минут' }).waitFor({ timeout: 5000 }).then(() => true, () => false), true);
 await p.unroute('https://bank.gov.ua/**');
 await p.unroute('https://api.monobank.ua/**');
+
+// ── Первый запуск с чистого листа: уточнение балансов ──
+await fresh();
+await p.getByText('Начать с чистого листа').click();
+await p.waitForSelector('.hero');
+expect('Чистый лист: карточка «Уточните балансы»', await p.locator('.balance-setup').count(), 1);
+expect('  в ней все счета', await p.locator('.bs-row').count(), 2);
+await p.locator('.bs-row').first().getByRole('button', { name: 'Ввести' }).click();
+await p.locator('.sheet .amount-input input').fill('12500');
+await p.locator('.sheet').getByRole('button', { name: 'Сохранить' }).click();
+await p.waitForTimeout(400);
+expect('Введённый баланс попал в «На счетах»', await stat(0), 12500);
+expect('Счёт отмечен уточнённым', await p.locator('.bs-row.is-done').count(), 1);
+same('Прогресс', await p.locator('.bs-progress').innerText(), '1 из 2');
+await p.locator('.bs-row').nth(1).getByRole('button', { name: /верный/ }).click();
+await p.waitForTimeout(400);
+expect('Все уточнены → карточка исчезла', await p.locator('.balance-setup').count(), 0);
+same('  и сообщение', (await p.locator('.toast').innerText()).includes('Балансы уточнены'), true);
+await p.reload(); await p.waitForSelector('.hero');
+expect('После перезагрузки не возвращается', await p.locator('.balance-setup').count(), 0);
+await fresh();
+await p.getByText('Начать с чистого листа').click();
+await p.waitForSelector('.balance-setup');
+await p.locator('.balance-setup').getByRole('button', { name: 'Позже' }).click();
+await p.waitForTimeout(300);
+expect('«Позже» скрывает подсказку', await p.locator('.balance-setup').count(), 0);
 
 // Личная резервная копия (только если лежит локально в private/)
 const backup = existsSync('private') && readdirSync('private').find(f => f.endsWith('.json'));

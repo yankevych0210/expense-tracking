@@ -9,6 +9,7 @@ import { Button, Empty, Money, Progress, SectionTitle } from '../components/ui';
 import { PlanRow, TxRow } from '../components/rows';
 import { totalsText } from '../lib/reminders';
 import { QuickBar } from '../components/QuickBar';
+import { BalanceSetupCard } from '../components/BalanceSetup';
 import type { CategoryBreakdown } from '../lib/calc';
 
 export function Overview() {
@@ -47,6 +48,7 @@ export function Overview() {
           <ChevronRight size={17} />
         </button>
       )}
+      <BalanceSetupCard />
       <section className={`hero${negative ? ' is-negative' : ''}`}>
         <div className="hero-top">
           <span className="hero-label">

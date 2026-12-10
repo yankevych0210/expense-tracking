@@ -826,3 +826,27 @@ textarea.input { height: auto; padding: 11px 13px; resize: vertical; min-height:
 .drag-handle:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .is-sorting .drag-handle { cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) { .sortable > .sort-item { transition: none; } }
+
+/* ───────────── Первый запуск: уточнение балансов ───────────── */
+.balance-setup { margin-bottom: 12px; border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent); animation: fadeUp .35s var(--ease); }
+.bs-head { display: flex; gap: 12px; align-items: flex-start; }
+.bs-icon { flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-ink); }
+.bs-head h2 { font-size: 16.5px; font-weight: 750; letter-spacing: -0.01em; }
+.bs-head p { font-size: 13.5px; color: var(--text-2); line-height: 1.45; margin-top: 3px; }
+.bs-list { display: flex; flex-direction: column; margin-top: 12px; }
+.bs-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+.bs-row + .bs-row { border-top: 1px solid var(--line); }
+.bs-acc-icon { flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); }
+.bs-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 600; font-size: 14.5px; }
+.bs-bal { font-size: 12.5px; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.bs-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.bs-btn { height: 32px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 650; color: var(--text-2); background: var(--surface-2); }
+.bs-btn:hover { background: var(--surface-3); }
+.bs-btn.is-primary { background: var(--brand); color: var(--text-inv); }
+.bs-btn.is-primary:hover { background: var(--brand-2); }
+.bs-ok { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 650; color: var(--pos); flex-shrink: 0; }
+.bs-row.is-done .bs-name { color: var(--text-2); }
+.bs-foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.bs-progress { margin-left: auto; font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.bs-skip { color: var(--text-2); }
+@media (min-width: 900px) { .bs-list, .bs-foot { max-width: 600px; margin-left: 52px; } }

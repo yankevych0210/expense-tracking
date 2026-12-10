@@ -227,14 +227,33 @@ export async function saveAccount(draft: Omit<Account, 'id' | 'createdAt' | 'ord
   await db.accounts.add(a);
   const s = await getSettings();
   if (!s.defaultAccountId) await updateSettings({ defaultAccountId: a.id });
+  // Новый счёт создаётся сразу с реальным балансом — уточнять его не нужно
+  await markBalanceChecked(a.id);
   return a.id;
 }
 
 /** Корректировка баланса: подгоняем стартовый баланс так, чтобы текущий стал `target` */
 export async function setAccountBalance(accountId: string, currentBalance: number, target: number) {
-  const a = await db.accounts.get(accountId);
-  if (!a) return;
-  await db.accounts.update(accountId, { initialBalance: round2(a.initialBalance + (target - currentBalance)) });
+  await db.transaction('rw', db.accounts, db.settings, async () => {
+    const a = await db.accounts.get(accountId);
+    if (!a) return;
+    await db.accounts.update(accountId, { initialBalance: round2(a.initialBalance + (target - currentBalance)) });
+    await markBalanceChecked(accountId);
+  });
+}
+
+/* ───────────── Первый запуск: уточнение балансов ───────────── */
+
+/** Отметить, что баланс счёта уточнён (или подтверждён «Верно»). Вне режима первого запуска — ничего */
+export async function markBalanceChecked(accountId: string) {
+  const s = await db.settings.get('main');
+  if (!s?.balanceSetup || s.balanceSetup.done.includes(accountId)) return;
+  await db.settings.update('main', { balanceSetup: { done: [...s.balanceSetup.done, accountId] } });
+}
+
+/** Закончить (или скрыть) подсказку об уточнении балансов */
+export async function finishBalanceSetup() {
+  await db.settings.update('main', { balanceSetup: undefined });
 }
 
 export async function deleteAccount(id: string) {
