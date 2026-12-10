@@ -40,6 +40,7 @@ export type SheetState =
   | { type: 'reminders' }
   | { type: 'free' }
   | { type: 'forecast' }
+  | { type: 'export' }
   | { type: 'installment'; installment?: Installment }
   | { type: 'goal'; goal?: Goal }
   | { type: 'goalMoney'; goal: Goal; mode: 'add' | 'take' }

@@ -3,6 +3,7 @@ import { TxSheet } from './TxSheet';
 import { RemindersSheet } from './RemindersSheet';
 import { FreeSheet } from './FreeSheet';
 import { ForecastSheet } from './ForecastSheet';
+import { ExportSheet } from './ExportSheet';
 import { GoalMoneySheet, GoalSheet } from './GoalSheet';
 import { PlanSheet } from './PlanSheet';
 import { AccountSheet, BalanceSheet, CategorySheet, ConfirmSheet, InstallmentSheet, PeriodSheet, PeriodsSheet } from './MiscSheets';
@@ -32,6 +33,8 @@ export function SheetHost() {
       return <FreeSheet />;
     case 'forecast':
       return <ForecastSheet />;
+    case 'export':
+      return <ExportSheet />;
     case 'installment':
       return <InstallmentSheet key={sheet.installment?.id ?? 'new-inst'} installment={sheet.installment} />;
     case 'goal':

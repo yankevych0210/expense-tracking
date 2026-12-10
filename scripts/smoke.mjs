@@ -478,6 +478,56 @@ expect('«Позже» скрывает подсказку', await p.locator('.b
   }
 }
 
+// ── Экспорт в CSV / Google Таблицы ──
+{
+  await fresh();
+  await p.getByText('Посмотреть на примере').click();
+  await p.waitForSelector('.hero');
+  await go('settings');
+  await p.getByRole('button', { name: /Экспорт в CSV/ }).click();
+  await p.locator('.export-preview').waitFor();
+  await p.locator('.sheet').getByRole('tab', { name: '1234,50 · Excel' }).click();
+  const csvOf = async () => {
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('.sheet-foot').getByRole('button', { name: 'Скачать CSV' }).click()]);
+    return { name: dl.suggestedFilename(), text: await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8') };
+  };
+  const ops = await csvOf();
+  same('CSV: BOM для Excel', ops.text.charCodeAt(0), 0xfeff);
+  const lines = ops.text.slice(1).split('\r\n');
+  same('CSV: заголовок операций через «;»', lines[0], 'Дата;Тип;Сумма;Валюта;Сумма, ₴;Счёт;На счёт;Зачислено;Категория;Статья плана;Комментарий');
+  const txCount = await p.evaluate(() => new Promise(res => { const q = indexedDB.open('kopilka'); q.onsuccess = () => { const g = q.result.transaction('transactions').objectStore('transactions').getAll(); g.onsuccess = () => { res(g.result.length); q.result.close(); }; }; }));
+  expect('CSV: все операции периода', lines.length - 1, txCount);
+  same('CSV: имя файла без личных данных', /^kopilka-operations-\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\.csv$/.test(ops.name), true);
+  const expRows = lines.slice(1).map(l => l.split(';')).filter(c => c[1] === 'Расход');
+  same('CSV: расходы со знаком минус', expRows.length > 0 && expRows.every(c => Number(c[4].replace(',', '.')) < 0), true);
+  await p.locator('.sheet').getByRole('tab', { name: 'План' }).click();
+  const planCsv = await csvOf();
+  expect('CSV: план — все статьи периода', planCsv.text.slice(1).split('\r\n').length - 1, 14);
+  await p.locator('.sheet').getByRole('tab', { name: 'Цели' }).click();
+  same('Цели: без выбора периода', await p.locator('.sheet select').count(), 0);
+  const goalsCsv = await csvOf();
+  same('CSV: цель на счёте — % из баланса', goalsCsv.text.split('\r\n').find(l => l.startsWith('Отпуск в горах')).split(';')[5], '62');
+  // копирование для Google Таблиц
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new globalThis.URL(URL).origin });
+  await p.locator('.sheet').getByRole('tab', { name: 'Счета' }).click();
+  await p.locator('.sheet-foot').getByRole('button', { name: 'Копировать' }).click();
+  await p.waitForTimeout(200);
+  const clip = await p.evaluate(() => navigator.clipboard.readText());
+  same('Копирование: таблица через табуляцию', clip.split('\n')[0], 'Счёт\tТип\tВалюта\tБаланс\tБаланс, ₴\tВ архиве');
+  same('  крипта в гривне', clip.split('\n').find(l => l.startsWith('Крипто')).split('\t')[4], '1800');
+  await p.keyboard.press('Escape');
+  if (/localhost:5173/.test(URL)) {
+    const r = await p.evaluate(async () => {
+      const { toCSV, toDelimited } = await import('/src/lib/export.ts');
+      const t = { slug: 't', title: 't', headers: ['A', 'B'], rows: [['Кофе; с собой', 1234.5], ['Он сказал "да"', -3], ['=СУММ(A1)', null], ['строка\nдве', 0.1 + 0.2]] };
+      return { semi: toCSV(t, { sep: ';', decimal: ',' }).slice(1), comma: toCSV(t, { sep: ',', decimal: '.' }).slice(1), tsv: toDelimited(t, { sep: '\t', decimal: ',' }) };
+    });
+    same('CSV «;»: экранирование и десятичная запятая', r.semi, 'A;B\r\n"Кофе; с собой";1234,5\r\n"Он сказал ""да""";-3\r\n\'=СУММ(A1);\r\n"строка\nдве";0,3');
+    same('CSV «,»: десятичная точка', r.comma, 'A,B\r\nКофе; с собой,1234.5\r\n"Он сказал ""да""",-3\r\n\'=СУММ(A1),\r\n"строка\nдве",0.3');
+    same('TSV для вставки: переносы внутри ячейки убраны', r.tsv, 'A\tB\nКофе; с собой\t1234,5\nОн сказал "да"\t-3\n\'=СУММ(A1)\t\nстрока две\t0,3');
+  }
+}
+
 // ── Цели накопления ──
 {
   await fresh();

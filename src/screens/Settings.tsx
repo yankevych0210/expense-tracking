@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ChevronRight, Download, Lightbulb, FileUp, Monitor, Moon, Plus, RefreshCw, Smartphone, Sun, Trash2 } from 'lucide-react';
+import { ChevronRight, Download, FileSpreadsheet, Lightbulb, FileUp, Monitor, Moon, Plus, RefreshCw, Smartphone, Sun, Trash2 } from 'lucide-react';
 import { useApp } from '../lib/context';
 import { ui } from '../lib/store';
 import { fmt } from '../lib/money';
@@ -134,6 +134,13 @@ export function SettingsScreen() {
               <span className="list-sub" data-testid="backup-last">
                 Последняя: {backupAgo(s.backup?.lastAt)}
               </span>
+            </span>
+          </button>
+          <button type="button" className="list-row" onClick={() => ui.open({ type: 'export' })}>
+            <FileSpreadsheet size={18} />
+            <span className="list-main">
+              <span>Экспорт в CSV / Google Таблицы</span>
+              <span className="list-sub">Операции, план, счета, цели — для Excel и Google Таблиц</span>
             </span>
           </button>
           <button

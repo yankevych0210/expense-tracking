@@ -67,6 +67,11 @@ async function run(name, viewport, theme) {
   await page.locator('.forecast').screenshot({ path: `${OUT}/${name}-13-forecast-card.png` });
   await page.locator('.forecast').getByRole('button', { name: 'Подробнее' }).click();
   await shot('14-forecast-sheet', false);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { location.hash = 'settings'; });
+  await page.reload();
+  await page.getByRole('button', { name: /Экспорт в CSV/ }).click();
+  await shot('15-export', false);
   console.log(name, errors.length ? 'ERRORS: ' + errors.join(' | ') : 'no errors');
   await ctx.close();
 }
