@@ -44,7 +44,7 @@
 - [x] Экспорт в CSV / Google Sheets (файл и буфер обмена; прямая запись в Google — нет, см. DECISIONS)
 
 ## Этап 5 · Нативное приложение (по необходимости)
-- [ ] Обёртка Capacitor → App Store / Google Play
-- [ ] Виджет на главный экран: «свободно» и «в день»
+- [~] Обёртка Capacitor (iOS/Android-проекты есть, установка из Xcode / Android Studio) → App Store / Google Play — нет
+- [x] Виджет на главный экран: «свободно» и «в день» (iOS WidgetKit — проверен в симуляторе; Android AppWidget — написан, сборка ждёт Android SDK)
 - [ ] Импорт выписок Монобанка (API) и ПриватБанка (CSV)
 - [ ] Face ID для входа

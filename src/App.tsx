@@ -4,6 +4,7 @@ import { useAppData, useUI, ui, type Tab } from './lib/store';
 import { AppContext } from './lib/context';
 import { groupTxByPlan, pickActivePeriod, summarize, viewPlanItem } from './lib/calc';
 import { collectDue, notifyIfDue, reminderSettings, updateAppBadge } from './lib/reminders';
+import { updateWidget } from './lib/native';
 import { fmtShort } from './lib/dates';
 import { requestPersistence } from './db/db';
 import { startSync, useSyncStatus } from './sync/engine';
@@ -78,6 +79,7 @@ export default function App() {
     if (!ctx) return;
     const run = () => {
       updateAppBadge(ctx.due.urgentCount, reminderSettings(ctx.data.settings).badge);
+      updateWidget(ctx.summary, ctx.data);
       notifyIfDue(ctx.due, ctx.data.settings);
     };
     run();

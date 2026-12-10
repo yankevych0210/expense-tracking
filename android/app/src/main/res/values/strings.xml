@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Копилка</string>
+    <string name="title_activity_main">Копилка</string>
+    <string name="package_name">app.kopilka.budget</string>
+    <string name="custom_url_scheme">app.kopilka.budget</string>
+</resources>

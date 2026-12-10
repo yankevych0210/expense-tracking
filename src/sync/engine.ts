@@ -15,12 +15,13 @@
  */
 import { useSyncExternalStore } from 'react';
 import Dexie, { type Transaction } from 'dexie';
+import { apiBase } from '../lib/native';
 import { DATA_TABLES, type DataTable, db, type OutboxEntry } from '../db/db';
 import type { Settings } from '../db/types';
 import { deriveKeys, formatCode, generateSecret, normalizeCode, objectKey, open, seal, type SyncKeys } from './crypto';
 
 const STORAGE_KEY = 'kopilka.sync';
-const ENDPOINT = '/api/sync';
+const ENDPOINT = `${apiBase}/api/sync`;
 const PUSH_BATCH = 200;
 const DEBOUNCE_MS = 1500;
 const INTERVAL_MS = 60_000;

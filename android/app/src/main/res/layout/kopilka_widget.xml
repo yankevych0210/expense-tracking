@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:padding="14dp">
+
+    <LinearLayout
+        android:id="@+id/w_data"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView style="@style/WidgetLabel" android:text="Свободно" />
+        <TextView
+            android:id="@+id/w_free"
+            style="@style/WidgetValue"
+            android:textSize="24sp" />
+
+        <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+
+        <TextView style="@style/WidgetLabel" android:text="в день" />
+        <TextView
+            android:id="@+id/w_day"
+            style="@style/WidgetValue"
+            android:textColor="#C8F26B"
+            android:textSize="19sp" />
+        <TextView
+            android:id="@+id/w_days"
+            style="@style/WidgetLabel"
+            android:alpha="0.65"
+            android:textSize="11sp" />
+        <TextView
+            android:id="@+id/w_now"
+            style="@style/WidgetLabel"
+            android:alpha="0.85"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/w_empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView style="@style/WidgetValue" android:text="Копилка" android:textSize="15sp" />
+        <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+        <TextView
+            android:id="@+id/w_empty_text"
+            style="@style/WidgetLabel"
+            android:maxLines="3"
+            android:textSize="12sp" />
+    </LinearLayout>
+</FrameLayout>

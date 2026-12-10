@@ -5,6 +5,7 @@
  * Модуль импортируется первым в main.tsx: забирает код из адреса и убирает его
  * (адрес не остаётся в истории с кодом), до того как store прочитает вкладку из hash.
  */
+import { isNative, PUBLIC_URL } from '../lib/native';
 import { normalizeCode } from './crypto';
 
 let pending: string | null = null;
@@ -24,7 +25,7 @@ export const clearPendingJoin = () => {
 };
 
 export function joinLink(secret: string): string {
-  return `${location.origin}/#join=${secret}`;
+  return `${isNative ? PUBLIC_URL : location.origin}/#join=${secret}`;
 }
 
 /** Код из отсканированного текста: ссылка-приглашение или сам код */

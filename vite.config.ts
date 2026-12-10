@@ -14,7 +14,7 @@ function syncDevServer(): Plugin {
     req.on('end', async () => {
       const request = new Request(`http://localhost${req.url}`, {
         method: req.method,
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', ...(req.headers.origin ? { origin: req.headers.origin } : {}) },
         body: req.method === 'POST' ? Buffer.concat(chunks) : undefined
       });
       const response = await respond(request, store);
@@ -30,12 +30,14 @@ function syncDevServer(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     syncDevServer(),
     VitePWA({
+      // в нативном приложении (Capacitor) service worker не нужен: файлы и так внутри приложения
+      disable: mode === 'native',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
@@ -62,4 +64,4 @@ export default defineConfig({
       }
     })
   ]
-});
+}));

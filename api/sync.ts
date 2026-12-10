@@ -190,13 +190,33 @@ function redisFromEnv(): SyncStore | null {
 
 /* ───────────── HTTP ───────────── */
 
-const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
-  });
+/**
+ * Нативные приложения (Capacitor) открывают тот же код с адреса capacitor://localhost (iOS)
+ * и https://localhost (Android) — им разрешаем запросы. Остальным сайтам — нет.
+ * Сервер всё равно видит только шифротекст.
+ */
+const NATIVE_ORIGINS = new Set(['capacitor://localhost', 'https://localhost', 'http://localhost']);
+
+function cors(req: Request): Record<string, string> {
+  const origin = req.headers.get('origin');
+  if (!origin || !NATIVE_ORIGINS.has(origin)) return {};
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin'
+  };
+}
 
 export async function respond(req: Request, store: SyncStore | null): Promise<Response> {
+  const extra = cors(req);
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: extra });
+  const json = (data: unknown, status = 200) =>
+    new Response(JSON.stringify(data), {
+      status,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra }
+    });
   if (req.method !== 'POST') return json({ ok: !!store }, store ? 200 : 503);
   if (!store) return json({ error: 'not_configured' }, 503);
   try {
@@ -222,4 +242,8 @@ export function POST(req: Request) {
 
 export function GET(req: Request) {
   return respond(req, redisFromEnv());
+}
+
+export function OPTIONS(req: Request) {
+  return respond(req, null);
 }

@@ -87,6 +87,16 @@ api/
 события плана (`forecast.planEvents`: просроченное и бессрочные платежи — сегодня, бессрочные доходы — в конце), `mustPay` = −минимум
 накопленной суммы событий по дням, `until` — день минимума, `available = spendable − reserved − mustPay`. Шторка — `sheets/AvailableSheet.tsx`.
 
+## Нативное приложение и виджет (`lib/native.ts`, `ios/`, `android/`)
+
+Capacitor 8: `capacitor.config.ts` (appId `app.kopilka.budget`), веб-часть собирается `npm run build:native` (без service worker) и копируется в `ios/`, `android/`.
+В нативном приложении `apiBase` = публичный адрес (синхронизация), ссылки-приглашения тоже на него, файлы — `Filesystem` + `Share`.
+`App.tsx` вызывает `updateWidget(summary, data)` вместе со значком; плагин получает `{ok, free, now, start, end, updatedAt}` только при изменении.
+- iOS: `ios/App/App/KopilkaWidgetPlugin.swift` (регистрируется в `MainViewController`, его ставит корневым `SceneDelegate` — storyboard в Capacitor 8 не используется) → UserDefaults группы → `WidgetCenter.reloadAllTimelines()`;
+  `ios/App/KopilkaWidget/KopilkaWidget.swift` — таймлайн на сегодня + 7 полночей, размеры small/medium. Цели и группа — в `*.entitlements`.
+- Android: `KopilkaWidgetPlugin.java` → SharedPreferences → `KopilkaWidget.refreshAll`; `KopilkaWidget.java` (AppWidgetProvider) + будильник на полночь,
+  разметка `res/layout/kopilka_widget.xml`, описание `res/xml/kopilka_widget_info.xml`.
+
 ## Динамика баланса (`lib/balanceHistory.ts`)
 
 `balanceHistory(data, from, to)` — баланс на конец каждого дня (всего и накопления, ₴ по текущему курсу), восстановленный проходом по операциям;

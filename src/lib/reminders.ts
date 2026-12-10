@@ -5,6 +5,7 @@
  * 3) уведомление при открытии приложения — не чаще раза в день.
  */
 import type { PlanItem, ReminderSettings, Settings } from '../db/types';
+import { isNative, shareNativeFile } from './native';
 import { addDays, daysBetween, fromISO, today } from './dates';
 import { fmt, planNet, toBase } from './money';
 
@@ -193,6 +194,7 @@ export function deliverICS(ics: string, name: string) {
 
 /** Отдать файл: на телефоне — через «Поделиться» (можно сохранить в Файлы), иначе скачать */
 export async function deliverFile(content: string, name: string, type: string, title: string) {
+  if (isNative) return shareNativeFile(content, name, title);
   const file = new File([content], name, { type });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (matchMedia('(pointer: coarse)').matches && nav.canShare?.({ files: [file] })) {
