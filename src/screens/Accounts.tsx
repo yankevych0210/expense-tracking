@@ -8,6 +8,7 @@ import type { AccountKind } from '../db/types';
 import { Button, Progress, SectionTitle } from '../components/ui';
 import { Tip } from '../components/Tip';
 import { GoalsSection } from '../components/Goals';
+import { BalanceTrend } from '../components/BalanceTrend';
 
 export const ACCOUNT_ICONS: Record<AccountKind, typeof Wallet> = {
   card: CreditCard,
@@ -86,6 +87,8 @@ export function Accounts() {
           <span>Добавить счёт</span>
         </button>
       </div>
+
+      <BalanceTrend />
 
       <GoalsSection />
 

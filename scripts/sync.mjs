@@ -88,7 +88,7 @@ await B.p.waitForTimeout(300);
 await sync(B.p);
 await sync(A.p);
 await go(A.p, 'accounts');
-check('Цель: отложено на B видно на A', (await A.p.locator('.goal', { hasText: 'Новый ноутбук' }).locator('.goal-amounts').innerText()).replace(/\s/g, '').startsWith('13000'));
+check('Цель: отложено на B видно на A', (await A.p.locator('.goal', { hasText: 'Новый ноутбук' }).locator('.goal-amounts').innerText()).replace(/\s/g, '').startsWith('7000'));
 
 // ── Изменение на B (оплата статьи) приходит на A ──
 await go(B.p, 'plan');

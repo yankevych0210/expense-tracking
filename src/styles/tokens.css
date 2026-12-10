@@ -21,6 +21,7 @@
   --brand-soft: #e3eee9;
   --brand-ink: #1f4a3d;
   --accent: #c8f26b; /* лаймовый акцент на тёмно-зелёном */
+  --chart-2: #2f6fd1; /* вторая линия графиков (накопления) */
 
   --pos: #0f7a3c;
   --pos-soft: #e1f4e8;
@@ -71,6 +72,7 @@
   --brand-2: #4fae85;
   --brand-soft: #1b3329;
   --brand-ink: #8fe0b9;
+  --chart-2: #6aa6f5;
 
   --pos: #5fd394;
   --pos-soft: #143024;

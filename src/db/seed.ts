@@ -179,8 +179,13 @@ export async function seedDemo() {
   // Три прошлых месяца — чтобы было что сравнивать. Балансы счетов от этого не меняются:
   // стартовый баланс сдвигаем на итог прошлых операций.
   const history = demoHistory();
+  // в этом месяце после зарплаты — крупный перевод в накопления (на начало месяца деньги на карте были)
+  history.transactions.push({ id: uid('t_'), date: past(6), kind: 'transfer', amount: 17000, currency: 'UAH', baseAmount: 17000, accountId: 'a_main', toAccountId: 'a_save', note: 'В копилку', createdAt: now + 50 });
   const shifted = accounts.map(a => {
-    const net = history.transactions.reduce((s, x) => s + (x.accountId !== a.id ? 0 : x.kind === 'income' ? x.amount : -x.amount), 0);
+    const net = history.transactions.reduce((s, x) => {
+      if (x.kind === 'transfer') return s + (x.accountId === a.id ? -x.amount : 0) + (x.toAccountId === a.id ? (x.toAmount ?? x.amount) : 0);
+      return s + (x.accountId !== a.id ? 0 : x.kind === 'income' ? x.amount : -x.amount);
+    }, 0);
     return { ...a, initialBalance: a.initialBalance - net };
   });
 
@@ -229,9 +234,10 @@ function demoHistory() {
         transactions.push({ id: uid('t_'), date: day(due), kind, amount: amt, currency: 'UAH', baseAmount: amt, accountId: kind === 'expense' && it.accountId ? it.accountId : 'a_main', categoryId, planItemId: it.id, createdAt: now - k * 1e9 + order });
       }
     };
-    add('income', 'Зарплата', 1500, 'i_salary', 5, { extra: { currency: 'USD', taxPercent: 5, accountId: 'a_main' } });
-    add('income', 'Фриланс-проект', 8000, 'i_side', 20, { skip: k === 1, fact: k === 2 ? 6500 : undefined, extra: { recurring: false } });
-    add('expense', 'Аренда квартиры', 15000, 'c_home', 3);
+    // до декабря зарплата была меньше — 1000 $
+    add('income', 'Зарплата', 1000, 'i_salary', 5, { extra: { currency: 'USD', taxPercent: 5, accountId: 'a_main' } });
+    add('income', 'Фриланс-проект', 8000, 'i_side', 20, { skip: k !== 2, fact: k === 2 ? 6500 : undefined, extra: { recurring: false } });
+    add('expense', 'Аренда квартиры', 15000, 'c_home', 6);
     add('expense', 'Коммунальные услуги', 2600, 'c_util', 10, { fact: v.util[idx] });
     add('expense', 'Интернет и мобильная связь', 550, 'c_util', 10);
     add('expense', `Телефон в рассрочку · платёж ${5 - k}/10`, 1650, 'c_loans', 10, { extra: { installmentId: 'in_phone', accountId: 'a_credit', recurring: false } });
@@ -243,7 +249,11 @@ function demoHistory() {
     [4, 11, 18, 26].forEach((n, i) => free(n, Math.round(v.food[idx] / 4) + i * 10, 'c_food', 'Продукты на неделю'));
     [7, 16, 23].forEach(n => free(n, Math.round(v.cafe[idx] / 3), 'c_cafe', 'Кафе'));
     [9, 21].forEach(n => free(n, Math.round(v.taxi[idx] / 2), 'c_car', 'Такси'));
+    if (k === 3) free(13, 6000, 'c_other', 'Ремонт ноутбука');
     if (k === 2) free(14, 4200, 'c_other', 'Зимняя куртка');
+    if (k === 2) free(22, 7000, 'c_travel', 'Поездка во Львов');
+    // после зарплаты — перевод в накопления
+    transactions.push({ id: uid('t_'), date: day(6), kind: 'transfer', amount: 2000 + idx * 500, currency: 'UAH', baseAmount: 2000 + idx * 500, accountId: 'a_main', toAccountId: 'a_save', note: 'В копилку', createdAt: now - k * 1e9 + 6 });
     if (k === 1) free(19, 1800, 'c_pets', 'Ветеринар', 'a_cash');
   });
   return { periods, planItems, transactions };
@@ -262,7 +272,7 @@ function demoGoals(): Goal[] {
   });
   return [
     g('g_trip', 'Отпуск в горах', 'vacation', '#0ea5b7', 40000, 'UAH', 0, { accountId: 'a_save', deadline: addMonths(today(), 5) }),
-    g('g_laptop', 'Новый ноутбук', 'freelance', '#6a4ce2', 45000, 'UAH', 1, { saved: 12000, deadline: addMonths(today(), 8) }),
-    g('g_cushion', 'Подушка безопасности', 'savings', '#00b894', 3000, 'USD', 2, { saved: 900 })
+    g('g_laptop', 'Новый ноутбук', 'freelance', '#6a4ce2', 45000, 'UAH', 1, { saved: 6000, deadline: addMonths(today(), 8) }),
+    g('g_cushion', 'Подушка безопасности', 'savings', '#00b894', 3000, 'USD', 2, { saved: 0 })
   ];
 }

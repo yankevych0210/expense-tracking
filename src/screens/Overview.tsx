@@ -3,7 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, BarChart3, BellRing, CalendarClock, Chevro
 import { useApp } from '../lib/context';
 import { ui } from '../lib/store';
 import { fmt } from '../lib/money';
-import { fmtLong, plural } from '../lib/dates';
+import { fmtLong, fmtShort, plural } from '../lib/dates';
 import { summaryText, shareOrCopy } from '../lib/share';
 import { Button, Empty, Money, Progress, SectionTitle } from '../components/ui';
 import { PlanRow, TxRow } from '../components/rows';
@@ -16,9 +16,11 @@ import { CategoryIcon } from '../lib/icons';
 import { Tip } from '../components/Tip';
 import { GoalsOverview } from '../components/Goals';
 import { ForecastCard } from '../components/Forecast';
+import { useAvailable } from '../sheets/AvailableSheet';
 
 export function Overview() {
   const { data, summary: s, due } = useApp();
+  const now = useAvailable();
   const catMap = useMemo(() => new Map(data.categories.map(c => [c.id, c])), [data.categories]);
   const accMap = useMemo(() => new Map(data.accounts.map(a => [a.id, a])), [data.accounts]);
 
@@ -77,6 +79,22 @@ export function Overview() {
             'Период завершён'
           )}
         </div>
+        {now && (
+          <button type="button" className={`hero-now${now.available < 0 ? ' is-short' : ''}`} onClick={() => ui.open({ type: 'available' })}>
+            <span className="hn-main">
+              <span className="hn-label">Свободно прямо сейчас</span>
+              <span className="hn-sub">
+                {now.available < 0
+                  ? `не хватает на платежи до ${now.until ? fmtShort(now.until) : 'зарплаты'}`
+                  : now.mustPay > 0.5 && now.until
+                    ? `${fmt(now.mustPay)} — на платежи до ${fmtShort(now.until)}`
+                    : 'все ближайшие платежи покрыты'}
+              </span>
+            </span>
+            <span className="hn-value">{fmt(now.available)}</span>
+            <ChevronRight size={16} className="hn-chev" />
+          </button>
+        )}
         <div className="hero-stats">
           <button type="button" className="hero-stat" onClick={() => ui.setTab('accounts')}>
             <span className="hs-label">

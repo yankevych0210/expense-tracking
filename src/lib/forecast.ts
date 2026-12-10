@@ -63,16 +63,12 @@ export function spendRate(data: Pick<AppData, 'transactions'>, ref = today()) {
   return { rate: sum / days, days };
 }
 
-/** null — период не текущий или в нём не осталось дней */
-export function buildForecast(s: PeriodSummary, data: Pick<AppData, 'transactions'>, ref = today()): Forecast | null {
-  if (!s.isCurrent || ref > s.period.end) return null;
-  const start = ref < s.period.start ? s.period.start : ref;
+/**
+ * Остатки открытых статей периода — в их даты (с `start` по конец периода).
+ * Осторожно: просроченное и платёж без срока — в `start`, доход без срока — в последний день.
+ */
+export function planEvents(s: PeriodSummary, start: ISODate): ForecastEvent[] {
   const end = s.period.end;
-  const nDays = daysBetween(start, end) + 1;
-  const { rate, days: rateDays } = spendRate(data, ref);
-  const spentToday = data.transactions.filter(t => t.kind === 'expense' && !t.planItemId && t.date === ref).reduce((sum, t) => sum + t.baseAmount, 0);
-
-  // Остатки открытых статей — в их даты; без срока: платёж — сразу, доход — в конце (осторожно)
   const events: ForecastEvent[] = [];
   for (const v of s.items) {
     if (v.remainingBase <= 0 || v.item.status === 'skipped') continue;
@@ -87,7 +83,19 @@ export function buildForecast(s: PeriodSummary, data: Pick<AppData, 'transaction
     if (date > end) date = end;
     events.push({ date, title: v.item.title, amount: income ? v.remainingBase : -v.remainingBase, assumed });
   }
-  events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.amount - b.amount));
+  return events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.amount - b.amount));
+}
+
+/** null — период не текущий или в нём не осталось дней */
+export function buildForecast(s: PeriodSummary, data: Pick<AppData, 'transactions'>, ref = today()): Forecast | null {
+  if (!s.isCurrent || ref > s.period.end) return null;
+  const start = ref < s.period.start ? s.period.start : ref;
+  const end = s.period.end;
+  const nDays = daysBetween(start, end) + 1;
+  const { rate, days: rateDays } = spendRate(data, ref);
+  const spentToday = data.transactions.filter(t => t.kind === 'expense' && !t.planItemId && t.date === ref).reduce((sum, t) => sum + t.baseAmount, 0);
+
+  const events = planEvents(s, start);
 
   const points: ForecastPoint[] = [];
   let balance = s.cashNow;

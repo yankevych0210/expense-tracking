@@ -1044,3 +1044,50 @@ textarea.input { height: auto; padding: 11px 13px; resize: vertical; min-height:
   .cmp-cats .cmp-tr { grid-template-columns: minmax(0, 1fr) 70px 74px 50px; }
   .cmp-periods .cmp-tr { grid-template-columns: minmax(0, 1fr) 76px 76px 76px; }
 }
+
+/* «Свободно прямо сейчас» в главном блоке (белые полупрозрачные — как остальной hero) */
+.hero-now {
+  position: relative; z-index: 1; width: 100%; margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+  padding: 10px 10px 10px 14px; border-radius: 14px; text-align: left; color: inherit;
+  background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); transition: background .15s;
+}
+.hero-now:hover { background: rgba(255,255,255,.12); }
+.hn-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hn-label { font-size: 13px; font-weight: 650; color: rgba(242,247,244,.9); }
+.hn-sub { font-size: 12px; color: rgba(242,247,244,.6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hn-value { font-size: 20px; font-weight: 750; letter-spacing: -0.02em; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero-now.is-short .hn-value { color: #ffd3cc; }
+.hn-chev { color: rgba(242,247,244,.5); }
+.hero-now + .hero-stats { margin-top: 10px; }
+
+/* Динамика баланса */
+.trend { display: flex; flex-direction: column; gap: 14px; }
+.trend > .section-title { margin-bottom: 0; }
+.trend .segmented { align-self: flex-start; max-width: 100%; overflow-x: auto; }
+.trend-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.tl-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); }
+.tl-label { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-2); }
+.tl-swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.tl-total { background: var(--brand-2); }
+.tl-savings { background: var(--chart-2); }
+.tl-value { font-size: 19px; font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.tl-delta { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.trend-plot { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+.trend-ticks { position: relative; min-width: 44px; }
+.trend-ticks span { position: absolute; right: 0; transform: translateY(-50%); font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trend-chart { height: 150px; }
+.trend-grid { stroke: var(--line); stroke-width: 1; }
+.trend-line-sav { stroke: var(--chart-2); }
+.trend-dot { background: var(--brand-2); }
+.trend-dot-sav { background: var(--chart-2); }
+.trend-axis { padding-left: 52px; }
+.trend-months { display: flex; flex-direction: column; }
+.tm-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 96px 96px; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; align-items: center; }
+.tm-row.no-sav { grid-template-columns: minmax(0, 1fr) 96px 96px; }
+.tm-head { border-top: 0; padding-top: 0; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.tm-head > span:not(:first-child) { text-align: right; }
+.trend-note { margin: 0; font-size: 12px; color: var(--text-3); line-height: 1.45; }
+@media (max-width: 480px) {
+  .tm-row { grid-template-columns: minmax(0, 1fr) 82px 74px 74px; font-size: 12.5px; gap: 6px; }
+  .tm-row.no-sav { grid-template-columns: minmax(0, 1fr) 90px 90px; }
+}

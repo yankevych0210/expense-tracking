@@ -478,6 +478,68 @@ expect('«Позже» скрывает подсказку', await p.locator('.b
   }
 }
 
+// ── «Свободно прямо сейчас» и динамика баланса ──
+{
+  await fresh();
+  await p.getByText('Посмотреть на примере').click();
+  await p.waitForSelector('.hero');
+  expect('«Свободно прямо сейчас» в главном блоке', await p.locator('.hero-now').count(), 1);
+  const cashAll = await stat(0);
+  const nowVal = num(await p.locator('.hn-value').innerText());
+  await p.locator('.hero-now').click();
+  await p.locator('.sheet .fe-calc').waitFor();
+  const rows = (await p.locator('.sheet .fe-row').allInnerTexts()).map(t => t.split('\n').filter(Boolean));
+  const val = label => { const r = rows.find(x => x.some(c => c.startsWith(label))); return r ? num(r[r.length - 1]) : 0; };
+  expect('Сейчас: на картах = все счета − накопления', val('На картах'), cashAll - val('Не трогаем'));
+  expect('Сейчас: итог = на картах − цели − платежи', val('Можно потратить'), val('На картах') - val('Отложено на цели') - val('Держим на платежи'));
+  expect('Сейчас: число в главном блоке = расчёту', nowVal, val('Можно потратить'));
+  expect('Сейчас: отметки на цели вычтены (6 000)', val('Отложено на цели'), 6000);
+  await p.keyboard.press('Escape');
+  await go('accounts');
+  expect('Динамика: карточка на «Счетах»', await p.locator('.trend').count(), 1);
+  const legend = (await p.locator('.tl-value').allInnerTexts()).map(num);
+  expect('Динамика: «Всего» сейчас = всего на счетах', legend[0], num(await p.locator('.tc-value').innerText()));
+  expect('Динамика: накопления = счёт «Накопления»', legend[1], 25000);
+  await p.locator('.trend').getByRole('tab', { name: 'Всё' }).click();
+  expect('Динамика «Всё»: месяцы с начала истории', await p.locator('.tm-row:not(.tm-head)').count(), 4);
+  const months = (await p.locator('.tm-row:not(.tm-head)').allInnerTexts()).map(t => t.split('\n').filter(x => x && x !== 'сейчас'));
+  expect('Динамика: конец месяца − изменение = конец прошлого', num(months[0][1]) - num(months[0][2]), num(months[1][1]));
+  if (/localhost:5173/.test(URL)) {
+    const r = await p.evaluate(async () => {
+      const { availableNow } = await import('/src/lib/available.ts');
+      const { balanceHistory } = await import('/src/lib/balanceHistory.ts');
+      const settings = { rates: { UAH: 1, USD: 40, EUR: 44, USDT: 40 } };
+      const period = { id: 'p', name: 'x', start: '2030-01-01', end: '2030-01-31', createdAt: 0 };
+      const acc = (id, kind, initialBalance, currency = 'UAH') => ({ id, name: id, kind, currency, initialBalance, archived: false, order: 0, color: '', createdAt: 0 });
+      const v = (kind, title, amt, dueDate) => ({ item: { id: title, kind, title, dueDate, status: 'planned' }, remainingBase: amt });
+      const S = items => ({ period, isCurrent: true, items });
+      const D = (goals = []) => ({ settings, accounts: [acc('card', 'card', 10000), acc('save', 'savings', 5000)], transactions: [], goals });
+      const ref = '2030-01-10';
+      const a = availableNow(S([v('expense', 'Аренда', 3000, '2030-01-12'), v('income', 'Зарплата', 20000, '2030-01-15'), v('expense', 'Отпуск', 8000, '2030-01-20')]), D(), ref);
+      const b = availableNow(S([v('expense', 'Аренда', 12000, '2030-01-12'), v('income', 'Зарплата', 20000, '2030-01-15')]), D(), ref);
+      const c = availableNow(S([v('expense', 'Долг', 500, '2030-01-02')]), D([{ id: 'g', name: 'g', icon: 'x', color: '', target: 100, currency: 'USD', saved: 25, order: 0, createdAt: 0 }]), ref);
+      const d = availableNow(S([v('expense', 'А', 1000, '2030-01-12'), v('income', 'Б', 600, '2030-01-12'), v('expense', 'В', 500, '2030-01-20')]), D(), ref);
+      const hist = balanceHistory({ settings, accounts: [acc('card', 'card', 1000), acc('save', 'savings', 0), acc('usd', 'card', 10, 'USD')], transactions: [
+        { id: 1, date: '2030-01-02', kind: 'income', amount: 500, accountId: 'card' },
+        { id: 2, date: '2030-01-03', kind: 'transfer', amount: 200, toAmount: 200, accountId: 'card', toAccountId: 'save' },
+        { id: 3, date: '2030-02-01', kind: 'expense', amount: 100, accountId: 'card' }
+      ] }, '2030-01-01', '2030-02-02');
+      return {
+        a: [a.spendable, a.savings, a.mustPay, a.until, a.available, a.nextIncome?.title, a.payments.length].join(' '),
+        b: [b.available, b.until].join(' '),
+        c: [c.reserved, c.mustPay, c.until, c.available].join(' '),
+        d: [d.mustPay, d.until, d.available].join(' '),
+        h: [hist.points.length, hist.points[0].total, hist.points[2].total, hist.points[2].savings, hist.points.at(-1).total, hist.months.map(m => `${m.month}:${m.total}/${m.dTotal}/${m.dSavings}`).join(',')].join(' ')
+      };
+    });
+    same('Сейчас: платёж до зарплаты держим, доход — только в день прихода', r.a, '10000 5000 3000 2030-01-12 7000 Зарплата 1');
+    same('Сейчас: не хватает до зарплаты — минус', r.b, '-2000 2030-01-12');
+    same('Сейчас: просроченное — сегодня, цель в $ вычтена', r.c, '1000 500 2030-01-10 8500');
+    same('Сейчас: доход в тот же день зачитывается', r.d, '900 2030-01-20 9100');
+    same('Динамика: доход, перевод в накопления, валюта по курсу, итоги месяцев', r.h, '33 1400 1900 200 1800 2030-01:1900/500/200,2030-02:1800/-100/0');
+  }
+}
+
 // ── Сравнение периодов: план и факт по месяцам ──
 {
   await fresh();
@@ -610,17 +672,17 @@ expect('«Позже» скрывает подсказку', await p.locator('.b
   same('Цель на счёте: % = баланс счёта / цель', await p.locator('.goal-compact', { hasText: 'Отпуск в горах' }).locator('.goal-pct').innerText(), '62%');
   await go('accounts');
   const laptop = p.locator('.goal', { hasText: 'Новый ноутбук' });
-  same('Срок → «в месяц»: (45 000 − 12 000) / 8', (await laptop.locator('.goal-foot').innerText()).replace(/\s/g, '').includes('4125₴вмесяц'), true);
+  same('Срок → «в месяц»: (45 000 − 6 000) / 8', (await laptop.locator('.goal-foot').innerText()).replace(/\s/g, '').includes('4875₴вмесяц'), true);
   // отложить вручную + отмена
   await laptop.getByRole('button', { name: 'Отложить' }).click();
   await p.locator('.sheet .input-affix input').fill('3000');
   await p.locator('.sheet-foot').getByRole('button', { name: 'Отложить' }).click();
   await p.waitForTimeout(300);
-  expect('Отложено вручную: 12 000 + 3 000', (await goalDb('g_laptop')).saved, 15000);
+  expect('Отложено вручную: 6 000 + 3 000', (await goalDb('g_laptop')).saved, 9000);
   expect('«Свободно» от отметки не меняется', num(await p.locator('.tc-value').innerText()), 47890);
   await p.locator('.toast-undo').click();
   await p.waitForTimeout(300);
-  expect('Отмена возвращает 12 000', (await goalDb('g_laptop')).saved, 12000);
+  expect('Отмена возвращает 6 000', (await goalDb('g_laptop')).saved, 6000);
   // снять больше, чем есть — ошибка
   await laptop.getByRole('button', { name: 'Отложить' }).click();
   await p.locator('.sheet').getByRole('tab', { name: 'Снять' }).click();

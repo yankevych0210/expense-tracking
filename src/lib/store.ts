@@ -42,6 +42,7 @@ export type SheetState =
   | { type: 'forecast' }
   | { type: 'export' }
   | { type: 'compare' }
+  | { type: 'available' }
   | { type: 'installment'; installment?: Installment }
   | { type: 'goal'; goal?: Goal }
   | { type: 'goalMoney'; goal: Goal; mode: 'add' | 'take' }

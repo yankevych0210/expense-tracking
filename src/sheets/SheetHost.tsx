@@ -5,6 +5,7 @@ import { FreeSheet } from './FreeSheet';
 import { ForecastSheet } from './ForecastSheet';
 import { ExportSheet } from './ExportSheet';
 import { CompareSheet } from './CompareSheet';
+import { AvailableSheet } from './AvailableSheet';
 import { GoalMoneySheet, GoalSheet } from './GoalSheet';
 import { PlanSheet } from './PlanSheet';
 import { AccountSheet, BalanceSheet, CategorySheet, ConfirmSheet, InstallmentSheet, PeriodSheet, PeriodsSheet } from './MiscSheets';
@@ -38,6 +39,8 @@ export function SheetHost() {
       return <ExportSheet />;
     case 'compare':
       return <CompareSheet />;
+    case 'available':
+      return <AvailableSheet />;
     case 'installment':
       return <InstallmentSheet key={sheet.installment?.id ?? 'new-inst'} installment={sheet.installment} />;
     case 'goal':

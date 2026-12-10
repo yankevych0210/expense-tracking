@@ -81,6 +81,19 @@ async function run(name, viewport, theme) {
   await shot('16-compare', false);
   await page.locator('.sheet-body').evaluate(e => e.scrollTo(0, 700));
   await shot('17-compare-tables', false);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { location.hash = 'overview'; });
+  await page.reload();
+  await page.locator('.hero-now').click();
+  await shot('18-available', false);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { location.hash = 'accounts'; });
+  await page.reload();
+  await page.locator('.trend').scrollIntoViewIfNeeded();
+  const tb = await page.locator('.trend-chart').boundingBox();
+  await page.mouse.move(tb.x + tb.width * 0.4, tb.y + tb.height / 2);
+  await page.waitForTimeout(200);
+  await page.locator('.trend').screenshot({ path: `${OUT}/${name}-19-trend.png` });
   console.log(name, errors.length ? 'ERRORS: ' + errors.join(' | ') : 'no errors');
   await ctx.close();
 }

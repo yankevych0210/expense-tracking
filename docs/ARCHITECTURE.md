@@ -81,6 +81,17 @@ api/
 `components/Sortable.tsx` — список с ручкой: pointer events + захват указателя, соседи сдвигаются на высоту перетаскиваемой строки, цель — по пересечению середин; автопрокрутка у краёв; стрелки ↑↓ на ручке. После броска порядок держится локально, пока `liveQuery` не вернёт его из базы.
 `ops.reorderPlanItems(periodId, kind, visibleIds, movedId)` — встраивает перемещённую статью перед соседом снизу (или после соседа сверху) в полном списке, обновляет `order` только у сдвинутых — корректно и при фильтре.
 
+## «Свободно прямо сейчас» (`lib/available.ts`)
+
+`availableNow(summary, data)` — `spendable` (все не архивные счета, кроме `kind: 'savings'`), `savings`, `reserved` (цели без своего счёта, в ₴),
+события плана (`forecast.planEvents`: просроченное и бессрочные платежи — сегодня, бессрочные доходы — в конце), `mustPay` = −минимум
+накопленной суммы событий по дням, `until` — день минимума, `available = spendable − reserved − mustPay`. Шторка — `sheets/AvailableSheet.tsx`.
+
+## Динамика баланса (`lib/balanceHistory.ts`)
+
+`balanceHistory(data, from, to)` — баланс на конец каждого дня (всего и накопления, ₴ по текущему курсу), восстановленный проходом по операциям;
+`months` — на конец месяца и изменение. `rangeStart(range)`. UI — `components/BalanceTrend.tsx` на вкладке «Счета»; выбранный диапазон — в `localStorage`.
+
 ## Сравнение периодов (`lib/compare.ts`)
 
 `periodStats(period, data)` — план доходов/расходов (статьи без пропущенных), факт в датах периода: `paidPlanned` (со статьёй) + `unplanned`, `net`, `ongoing`, `elapsed`.
