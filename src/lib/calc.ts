@@ -1,6 +1,6 @@
-import type { Account, Category, Installment, Period, PlanItem, Settings, Transaction } from '../db/types';
+import type { Account, Category, Goal, Installment, Period, PlanItem, Settings, Transaction } from '../db/types';
 import { daysBetween, today } from './dates';
-import { planNet, toBase } from './money';
+import { fromBase, planNet, toBase } from './money';
 
 export interface AppData {
   settings: Settings;
@@ -10,6 +10,7 @@ export interface AppData {
   planItems: PlanItem[];
   transactions: Transaction[];
   installments: Installment[];
+  goals: Goal[];
 }
 
 /** Баланс счёта в его валюте */
@@ -204,4 +205,49 @@ export function pickActivePeriod(periods: Period[], activeId?: string) {
     periods.find(p => t >= p.start && t <= p.end) ??
     [...periods].sort((a, b) => (a.start < b.start ? 1 : -1))[0]
   );
+}
+
+/* ───────────── Цели накопления ───────────── */
+
+export interface GoalView {
+  goal: Goal;
+  /** Привязанный счёт (если есть и не в архиве) */
+  account?: Account;
+  /** Накоплено, в валюте цели */
+  saved: number;
+  /** Сколько осталось, в валюте цели (0, если достигнута) */
+  left: number;
+  /** Доля 0…1+ */
+  ratio: number;
+  reached: boolean;
+  /** Дней до срока (может быть < 0) */
+  daysLeft?: number;
+  /** Сколько откладывать в месяц, чтобы успеть к сроку */
+  monthly?: number;
+  overdue: boolean;
+}
+
+/** Среднее число дней в месяце — для «в месяц до срока» */
+const MONTH_DAYS = 30.44;
+
+export function goalView(goal: Goal, data: Pick<AppData, 'accounts' | 'transactions' | 'settings'>, ref = today()): GoalView {
+  const { rates } = data.settings;
+  const account = goal.accountId ? data.accounts.find(a => a.id === goal.accountId && !a.archived) : undefined;
+  const saved = account
+    ? Math.max(0, fromBase(toBase(accountBalance(account, data.transactions), account.currency, rates), goal.currency, rates))
+    : goal.saved;
+  const left = Math.max(0, goal.target - saved);
+  const reached = goal.target > 0 && left < 0.005;
+  const ratio = goal.target > 0 ? saved / goal.target : 0;
+  const v: GoalView = { goal, account, saved, left, ratio, reached, overdue: false };
+  if (goal.deadline) {
+    v.daysLeft = daysBetween(ref, goal.deadline);
+    v.overdue = !reached && v.daysLeft < 0;
+    if (!reached && v.daysLeft >= 0) v.monthly = left / Math.max(1, Math.ceil(v.daysLeft / MONTH_DAYS));
+  }
+  return v;
+}
+
+export function goalViews(data: AppData) {
+  return [...data.goals].sort((a, b) => a.order - b.order).map(g => goalView(g, data));
 }

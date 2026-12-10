@@ -1,6 +1,6 @@
 import { dataTables, db, deleteAllData, SCHEMA_VERSION } from './db';
-import type { Account, Category, Installment, Kind, Period, PlanItem, Settings, Transaction } from './types';
-import { addDays, monthPeriod, today } from '../lib/dates';
+import type { Account, Category, Goal, Installment, Kind, Period, PlanItem, Settings, Transaction } from './types';
+import { addDays, addMonths, monthPeriod, today } from '../lib/dates';
 import { uid } from '../lib/id';
 
 /** Палитра для категорий и счетов. Первые 8 — проверенный категориальный порядок. */
@@ -61,6 +61,7 @@ async function writeAll(p: {
   planItems?: PlanItem[];
   transactions?: Transaction[];
   installments?: Installment[];
+  goals?: Goal[];
 }) {
   await db.transaction('rw', dataTables(), async () => {
     await deleteAllData();
@@ -71,6 +72,7 @@ async function writeAll(p: {
     if (p.planItems) await db.planItems.bulkPut(p.planItems);
     if (p.transactions) await db.transactions.bulkPut(p.transactions);
     if (p.installments) await db.installments.bulkPut(p.installments);
+    if (p.goals) await db.goals.bulkPut(p.goals);
   });
 }
 
@@ -181,6 +183,19 @@ export async function seedDemo() {
     periods: [period],
     planItems,
     transactions,
-    installments
+    installments,
+    goals: demoGoals()
   });
+}
+
+/** Выдуманные цели для демо: одна на счёте накоплений, две — отметками */
+function demoGoals(): Goal[] {
+  const g = (id: string, name: string, icon: string, color: string, target: number, currency: Goal['currency'], order: number, extra: Partial<Goal>): Goal => ({
+    id, name, icon, color, target, currency, saved: 0, order, createdAt: Date.now() + order, ...extra
+  });
+  return [
+    g('g_trip', 'Отпуск в горах', 'vacation', '#0ea5b7', 40000, 'UAH', 0, { accountId: 'a_save', deadline: addMonths(today(), 5) }),
+    g('g_laptop', 'Новый ноутбук', 'freelance', '#6a4ce2', 45000, 'UAH', 1, { saved: 12000, deadline: addMonths(today(), 8) }),
+    g('g_cushion', 'Подушка безопасности', 'savings', '#00b894', 3000, 'USD', 2, { saved: 900 })
+  ];
 }

@@ -22,19 +22,8 @@ import { fmtShort, monthPeriod, today } from '../lib/dates';
 import { CURRENCIES, type Account, type AccountKind, type Category, type Currency, type Installment, type Kind, type Period } from '../db/types';
 import { ACCOUNT_KIND_LABEL } from '../screens/Accounts';
 import { CatBadge, Button, Chip, Field, Segmented, Sheet, Switch } from '../components/ui';
-import { CATEGORY_ICONS, categoryIconKey } from '../lib/icons';
-
-function Swatches({ value, onChange }: { value: string; onChange: (c: string) => void }) {
-  return (
-    <div className="swatches" role="radiogroup" aria-label="Цвет">
-      {SWATCHES.map(c => (
-        <button key={c} type="button" role="radio" aria-checked={value === c} className={`swatch${value === c ? ' is-active' : ''}`} style={{ background: c }} onClick={() => onChange(c)}>
-          {value === c && <Check size={14} strokeWidth={3} />}
-        </button>
-      ))}
-    </div>
-  );
-}
+import { categoryIconKey } from '../lib/icons';
+import { IconPicker, Swatches } from '../components/pickers';
 
 /* ───────────── Счёт ───────────── */
 
@@ -205,21 +194,7 @@ export function CategorySheet({ category, kind }: { category?: Category; kind: K
           <input className="input" data-autofocus value={name} onChange={e => (setName(e.target.value), setError(''))} placeholder="Название" aria-label="Название" />
         </div>
         <Field label="Иконка" group>
-          <div className="icon-grid" style={{ '--c': color } as React.CSSProperties}>
-            {Object.entries(CATEGORY_ICONS).map(([key, { icon: Icon, label }]) => (
-              <button
-                key={key}
-                type="button"
-                className={`icon-pick${icon === key ? ' is-active' : ''}`}
-                onClick={() => setIcon(key)}
-                aria-label={label}
-                aria-pressed={icon === key}
-                title={label}
-              >
-                <Icon size={20} />
-              </button>
-            ))}
-          </div>
+          <IconPicker value={icon} color={color} onChange={setIcon} />
         </Field>
         <Field label="Цвет" group>
           <Swatches value={color} onChange={setColor} />

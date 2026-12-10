@@ -7,6 +7,7 @@ import { addInstallmentToPeriod } from '../db/ops';
 import type { AccountKind } from '../db/types';
 import { Button, Progress, SectionTitle } from '../components/ui';
 import { Tip } from '../components/Tip';
+import { GoalsSection } from '../components/Goals';
 
 export const ACCOUNT_ICONS: Record<AccountKind, typeof Wallet> = {
   card: CreditCard,
@@ -85,6 +86,8 @@ export function Accounts() {
           <span>Добавить счёт</span>
         </button>
       </div>
+
+      <GoalsSection />
 
       <section className="card">
         <SectionTitle

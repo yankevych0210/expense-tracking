@@ -179,6 +179,29 @@ export interface Installment {
   createdAt: number;
 }
 
+/**
+ * Цель накопления. Прогресс — либо баланс привязанного счёта (`accountId`),
+ * либо счётчик `saved`, который пополняют вручную.
+ */
+export interface Goal {
+  id: string;
+  name: string;
+  /** Ключ иконки из lib/icons.tsx */
+  icon: string;
+  color: string;
+  /** Сколько нужно накопить, в валюте `currency` */
+  target: number;
+  currency: Currency;
+  /** К какой дате (необязательно) — из неё считается «в месяц» */
+  deadline?: ISODate;
+  /** Счёт, баланс которого и есть прогресс цели */
+  accountId?: string;
+  /** Отложено вручную (когда счёт не привязан), в валюте цели */
+  saved: number;
+  order: number;
+  createdAt: number;
+}
+
 export interface BackupFile {
   app: 'kopilka';
   schemaVersion: number;
@@ -190,4 +213,6 @@ export interface BackupFile {
   planItems: PlanItem[];
   transactions: Transaction[];
   installments: Installment[];
+  /** С v0.12 (schemaVersion 2) */
+  goals?: Goal[];
 }

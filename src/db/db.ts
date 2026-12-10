@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import type {
   Account,
   Category,
+  Goal,
   Installment,
   Period,
   PlanItem,
@@ -10,10 +11,10 @@ import type {
 } from './types';
 
 /** Версия формата резервной копии (не путать с версией IndexedDB ниже) */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** Таблицы с данными пользователя — их синхронизируем, экспортируем и очищаем */
-export const DATA_TABLES = ['settings', 'accounts', 'categories', 'periods', 'planItems', 'transactions', 'installments'] as const;
+export const DATA_TABLES = ['settings', 'accounts', 'categories', 'periods', 'planItems', 'transactions', 'installments', 'goals'] as const;
 export type DataTable = (typeof DATA_TABLES)[number];
 
 /** Локальное изменение, ещё не отправленное на сервер синхронизации */
@@ -39,6 +40,7 @@ export class KopilkaDB extends Dexie {
   planItems!: EntityTable<PlanItem, 'id'>;
   transactions!: EntityTable<Transaction, 'id'>;
   installments!: EntityTable<Installment, 'id'>;
+  goals!: EntityTable<Goal, 'id'>;
   outbox!: EntityTable<OutboxEntry, 'key'>;
   versions!: EntityTable<VersionEntry, 'key'>;
 
@@ -59,6 +61,10 @@ export class KopilkaDB extends Dexie {
     this.version(2).stores({
       outbox: 'key, ts',
       versions: 'key'
+    });
+    // v3: цели накопления
+    this.version(3).stores({
+      goals: 'id, order'
     });
   }
 }

@@ -7,6 +7,7 @@ import type {
   Account,
   BackupFile,
   Category,
+  Goal,
   Installment,
   Period,
   PlanItem,
@@ -15,6 +16,7 @@ import type {
   Transaction
 } from './types';
 import { uid } from '../lib/id';
+import { accountBalance } from '../lib/calc';
 import { disconnectSync } from '../sync/engine';
 import { fromBase, planNet, round2, toBase } from '../lib/money';
 import { addDays, addMonths, fromISO, MONTHS_NOM, toISO, today } from '../lib/dates';
@@ -31,7 +33,7 @@ export async function updateSettings(patch: Partial<Settings>) {
 
 /* ───────────── Undo ───────────── */
 
-type TableName = 'accounts' | 'categories' | 'periods' | 'planItems' | 'transactions' | 'installments';
+type TableName = 'accounts' | 'categories' | 'periods' | 'planItems' | 'transactions' | 'installments' | 'goals';
 export interface Snapshot {
   put: Partial<Record<TableName, unknown[]>>;
   remove: Partial<Record<TableName, string[]>>;
@@ -257,6 +259,12 @@ export async function finishBalanceSetup() {
 }
 
 export async function deleteAccount(id: string) {
+  const acc = await db.accounts.get(id);
+  if (acc) {
+    const { rates } = await getSettings();
+    const bal = accountBalance(acc, await db.transactions.toArray());
+    await unlinkGoals(id, g => fromBase(toBase(bal, acc.currency, rates), g.currency, rates));
+  }
   const used = await db.transactions.filter(t => t.accountId === id || t.toAccountId === id).count();
   if (used > 0) {
     await db.accounts.update(id, { archived: true });
@@ -431,6 +439,39 @@ export async function deleteInstallment(id: string) {
   });
 }
 
+/* ───────────── Цели накопления ───────────── */
+
+export async function saveGoal(draft: Omit<Goal, 'id' | 'order' | 'createdAt'> & Partial<Pick<Goal, 'id'>>) {
+  if (draft.id) {
+    await db.goals.update(draft.id, draft);
+    return draft.id;
+  }
+  const count = await db.goals.count();
+  const g: Goal = { ...draft, id: uid('g_'), order: count, createdAt: Date.now() };
+  await db.goals.add(g);
+  return g.id;
+}
+
+/** Пополнить (delta > 0) или снять (delta < 0) с цели без привязанного счёта. Ниже нуля не уходит */
+export async function adjustGoal(id: string, delta: number): Promise<Snapshot | undefined> {
+  const g = await db.goals.get(id);
+  if (!g) return;
+  await db.goals.update(id, { saved: round2(Math.max(0, g.saved + delta)) });
+  return { put: { goals: [g] }, remove: {} };
+}
+
+export async function deleteGoal(id: string): Promise<Snapshot> {
+  const g = await db.goals.get(id);
+  await db.goals.delete(id);
+  return { put: g ? { goals: [g] } : {}, remove: {} };
+}
+
+/** Счёт удаляется/архивируется — цели, привязанные к нему, переходят на ручной счётчик с его последним балансом */
+async function unlinkGoals(accountId: string, lastBalanceInGoal: (g: Goal) => number) {
+  const goals = await db.goals.filter(g => g.accountId === accountId).toArray();
+  for (const g of goals) await db.goals.update(g.id, { accountId: undefined, saved: round2(Math.max(0, lastBalanceInGoal(g))) });
+}
+
 /* ───────────── Резервная копия ───────────── */
 
 export async function exportBackup(): Promise<BackupFile> {
@@ -444,7 +485,8 @@ export async function exportBackup(): Promise<BackupFile> {
     periods: await db.periods.toArray(),
     planItems: await db.planItems.toArray(),
     transactions: await db.transactions.toArray(),
-    installments: await db.installments.toArray()
+    installments: await db.installments.toArray(),
+    goals: await db.goals.toArray()
   };
 }
 
@@ -463,6 +505,7 @@ export async function importBackup(data: unknown) {
     await db.planItems.bulkPut(b.planItems ?? []);
     await db.transactions.bulkPut(b.transactions);
     await db.installments.bulkPut(b.installments ?? []);
+    await db.goals.bulkPut(b.goals ?? []);
   });
 }
 

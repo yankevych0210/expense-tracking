@@ -14,6 +14,7 @@ import { BackupReminder } from '../components/BackupReminder';
 import type { CategoryBreakdown } from '../lib/calc';
 import { CategoryIcon } from '../lib/icons';
 import { Tip } from '../components/Tip';
+import { GoalsOverview } from '../components/Goals';
 
 export function Overview() {
   const { data, summary: s, due } = useApp();
@@ -193,6 +194,8 @@ export function Overview() {
               </div>
             </section>
           )}
+
+          <GoalsOverview />
         </div>
 
         <div className="ov-col">

@@ -44,11 +44,11 @@ export function Money({
 
 /* ───────────── Прогресс ───────────── */
 
-export function Progress({ value, tone = 'brand', thin }: { value: number; tone?: 'brand' | 'warn' | 'neg' | 'pos' | 'inv'; thin?: boolean }) {
+export function Progress({ value, tone = 'brand', thin, color }: { value: number; tone?: 'brand' | 'warn' | 'neg' | 'pos' | 'inv'; thin?: boolean; color?: string }) {
   const v = Math.max(0, Math.min(1, value));
   return (
     <div className={`progress${thin ? ' thin' : ''} progress-${tone}`} role="progressbar" aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}>
-      <div className="progress-fill" style={{ width: `${v * 100}%` }} />
+      <div className="progress-fill" style={{ width: `${v * 100}%`, ...(color ? { background: color } : null) }} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import type { Account, Category, Installment, Kind, Period, PlanItem, Transaction } from '../db/types';
+import type { Account, Category, Goal, Installment, Kind, Period, PlanItem, Transaction } from '../db/types';
 import type { AppData } from './calc';
 import type { Snapshot, TxDraft } from '../db/ops';
 
@@ -12,15 +12,16 @@ export function useAppData(): AppData | null | undefined {
   return useLiveQuery(async () => {
     const settings = await db.settings.get('main');
     if (!settings) return null;
-    const [accounts, categories, periods, planItems, transactions, installments] = await Promise.all([
+    const [accounts, categories, periods, planItems, transactions, installments, goals] = await Promise.all([
       db.accounts.orderBy('order').toArray(),
       db.categories.orderBy('order').toArray(),
       db.periods.orderBy('start').toArray(),
       db.planItems.toArray(),
       db.transactions.toArray(),
-      db.installments.toArray()
+      db.installments.toArray(),
+      db.goals.orderBy('order').toArray()
     ]);
-    return { settings, accounts, categories, periods, planItems, transactions, installments };
+    return { settings, accounts, categories, periods, planItems, transactions, installments, goals };
   });
 }
 
@@ -39,6 +40,8 @@ export type SheetState =
   | { type: 'reminders' }
   | { type: 'free' }
   | { type: 'installment'; installment?: Installment }
+  | { type: 'goal'; goal?: Goal }
+  | { type: 'goalMoney'; goal: Goal; mode: 'add' | 'take' }
   | { type: 'confirm'; title: string; text: string; confirmLabel: string; danger?: boolean; onConfirm: () => void | Promise<void> };
 
 export interface ToastState {

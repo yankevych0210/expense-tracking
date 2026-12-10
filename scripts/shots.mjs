@@ -47,6 +47,15 @@ async function run(name, viewport, theme) {
   await page.reload();
   await page.locator('.list-row', { hasText: 'Кафе' }).first().click();
   await shot('10-category-sheet', false);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { location.hash = 'accounts'; });
+  await page.reload();
+  await page.locator('.goal-main', { hasText: 'Новый ноутбук' }).click();
+  await shot('11-goal-sheet', false);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await page.locator('.goal', { hasText: 'Новый ноутбук' }).getByRole('button', { name: 'Отложить' }).click();
+  await shot('12-goal-money', false);
   console.log(name, errors.length ? 'ERRORS: ' + errors.join(' | ') : 'no errors');
   await ctx.close();
 }

@@ -429,6 +429,81 @@ await p.locator('.balance-setup').getByRole('button', { name: 'Позже' }).cl
 await p.waitForTimeout(300);
 expect('«Позже» скрывает подсказку', await p.locator('.balance-setup').count(), 0);
 
+// ── Цели накопления ──
+{
+  await fresh();
+  await p.getByText('Посмотреть на примере').click();
+  await p.waitForSelector('.hero');
+  const goalDb = id => readSettingsLike('goals', id);
+  expect('Демо: цели на «Обзоре»', await p.locator('.goal-compact').count(), 3);
+  same('Цель на счёте: % = баланс счёта / цель', await p.locator('.goal-compact', { hasText: 'Отпуск в горах' }).locator('.goal-pct').innerText(), '62%');
+  await go('accounts');
+  const laptop = p.locator('.goal', { hasText: 'Новый ноутбук' });
+  same('Срок → «в месяц»: (45 000 − 12 000) / 8', (await laptop.locator('.goal-foot').innerText()).replace(/\s/g, '').includes('4125₴вмесяц'), true);
+  // отложить вручную + отмена
+  await laptop.getByRole('button', { name: 'Отложить' }).click();
+  await p.locator('.sheet .input-affix input').fill('3000');
+  await p.locator('.sheet-foot').getByRole('button', { name: 'Отложить' }).click();
+  await p.waitForTimeout(300);
+  expect('Отложено вручную: 12 000 + 3 000', (await goalDb('g_laptop')).saved, 15000);
+  expect('«Свободно» от отметки не меняется', num(await p.locator('.tc-value').innerText()), 47890);
+  await p.locator('.toast-undo').click();
+  await p.waitForTimeout(300);
+  expect('Отмена возвращает 12 000', (await goalDb('g_laptop')).saved, 12000);
+  // снять больше, чем есть — ошибка
+  await laptop.getByRole('button', { name: 'Отложить' }).click();
+  await p.locator('.sheet').getByRole('tab', { name: 'Снять' }).click();
+  await p.locator('.sheet .input-affix input').fill('20000');
+  await p.locator('.sheet-foot').getByRole('button', { name: 'Снять' }).click();
+  same('Снять больше, чем отложено — ошибка', (await p.locator('.sheet .form-error').innerText()).includes('только'), true);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(300);
+  // цель на счёте пополняется переводом
+  await p.locator('.goal', { hasText: 'Отпуск в горах' }).getByRole('button', { name: 'Перевести' }).click();
+  await p.locator('.sheet .amount-input input').fill('5000');
+  await p.locator('.sheet-foot').getByRole('button', { name: 'Записать' }).click();
+  await p.waitForTimeout(400);
+  same('Перевод на счёт цели: 30 000 → 75%', await p.locator('.goal', { hasText: 'Отпуск в горах' }).locator('.goal-pct').innerText(), '75%');
+  // новая цель со сроком
+  await p.locator('.goals-card').getByRole('button', { name: 'Добавить' }).click();
+  await p.getByLabel('Название цели').fill('Велосипед');
+  await p.locator('.sheet .input-affix input').first().fill('20000');
+  const d = new Date(); d.setDate(d.getDate() + 120);
+  await p.locator('.sheet input[type=date]').fill(d.toISOString().slice(0, 10));
+  await p.locator('.sheet .input-affix input').nth(1).fill('4000');
+  same('Подсказка «в месяц» в форме', (await p.locator('.sheet .goal-preview').innerText()).includes('в месяц'), true);
+  await p.locator('.sheet-foot').getByRole('button', { name: 'Добавить цель' }).click();
+  await p.waitForTimeout(300);
+  const bike = p.locator('.goal', { hasText: 'Велосипед' });
+  same('Новая цель: 20%', await bike.locator('.goal-pct').innerText(), '20%');
+  same('  и «в месяц» = 16 000 / 4', (await bike.locator('.goal-foot').innerText()).replace(/\s/g, '').includes('4000₴вмесяц'), true);
+  // достигнутая цель
+  await bike.getByRole('button', { name: 'Отложить' }).click();
+  await p.locator('.sheet .chip', { hasText: 'до цели' }).click();
+  await p.locator('.sheet-foot').getByRole('button', { name: 'Отложить' }).click();
+  await p.waitForTimeout(300);
+  same('Цель достигнута', (await bike.locator('.goal-foot').innerText()).includes('Цель достигнута'), true);
+  // удалить счёт цели → цель на ручном счётчике с последним балансом
+  await p.locator('.acc-main', { hasText: 'Накопления' }).click();
+  await p.locator('.sheet-foot').getByRole('button', { name: 'Удалить' }).click();
+  await p.locator('.sheet-foot').getByRole('button', { name: 'Удалить' }).click();
+  await p.waitForTimeout(400);
+  const trip = await goalDb('g_trip');
+  same('Счёт удалён → цель на ручном счётчике', !trip.accountId && trip.saved === 30000, true);
+  // копия: цели сохраняются и восстанавливаются
+  await patchSettings({ backup: { remindAfter: Date.now() - 1000 } });
+  await go('overview');
+  const [gdl] = await Promise.all([p.waitForEvent('download'), p.locator('.backup-nudge').getByRole('button', { name: 'Скачать копию' }).click()]);
+  const gpath = await gdl.path();
+  const gfile = JSON.parse(await (await import('node:fs/promises')).readFile(gpath, 'utf8'));
+  expect('Копия: цели в файле', gfile.goals?.length ?? 0, 4);
+  await fresh();
+  await p.locator('input[type=file]').setInputFiles(gpath);
+  await p.waitForSelector('.hero');
+  await go('accounts');
+  expect('Копия: цели восстановлены', await p.locator('.goal').count(), 4);
+}
+
 // Личная резервная копия (только если лежит локально в private/)
 const backup = existsSync('private') && readdirSync('private').find(f => f.endsWith('.json'));
 if (backup) {

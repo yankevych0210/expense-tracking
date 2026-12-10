@@ -2,6 +2,7 @@ import { useUI } from '../lib/store';
 import { TxSheet } from './TxSheet';
 import { RemindersSheet } from './RemindersSheet';
 import { FreeSheet } from './FreeSheet';
+import { GoalMoneySheet, GoalSheet } from './GoalSheet';
 import { PlanSheet } from './PlanSheet';
 import { AccountSheet, BalanceSheet, CategorySheet, ConfirmSheet, InstallmentSheet, PeriodSheet, PeriodsSheet } from './MiscSheets';
 
@@ -30,6 +31,10 @@ export function SheetHost() {
       return <FreeSheet />;
     case 'installment':
       return <InstallmentSheet key={sheet.installment?.id ?? 'new-inst'} installment={sheet.installment} />;
+    case 'goal':
+      return <GoalSheet key={sheet.goal?.id ?? 'new-goal'} goal={sheet.goal} />;
+    case 'goalMoney':
+      return <GoalMoneySheet key={sheet.goal.id} goal={sheet.goal} mode={sheet.mode} />;
     case 'confirm':
       return <ConfirmSheet {...sheet} />;
   }

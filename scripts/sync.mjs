@@ -66,7 +66,7 @@ await B.p.getByRole('button', { name: 'Подключить' }).click();
 await B.p.waitForSelector('.hero', { timeout: 10000 });
 const heroA = await hero(A.p);
 check('B получил те же данные (свободно)', (await hero(B.p)) === heroA, `${heroA}`);
-for (const t of ['accounts', 'planItems', 'transactions', 'categories']) {
+for (const t of ['accounts', 'planItems', 'transactions', 'categories', 'goals']) {
   const [a, bb] = [await count(A.p, t), await count(B.p, t)];
   check(`  ${t}: ${a} = ${bb}`, a === bb);
 }
@@ -78,6 +78,17 @@ await A.p.waitForTimeout(300);
 await sync(A.p);
 await sync(B.p);
 check('Трата на A видна на B', (await hero(B.p)) === heroA - 85);
+
+// ── Цель: отметка на B приходит на A ──
+await go(B.p, 'accounts');
+await B.p.locator('.goal', { hasText: 'Новый ноутбук' }).getByRole('button', { name: 'Отложить' }).click();
+await B.p.locator('.sheet .input-affix input').fill('1000');
+await B.p.locator('.sheet-foot').getByRole('button', { name: 'Отложить' }).click();
+await B.p.waitForTimeout(300);
+await sync(B.p);
+await sync(A.p);
+await go(A.p, 'accounts');
+check('Цель: отложено на B видно на A', (await A.p.locator('.goal', { hasText: 'Новый ноутбук' }).locator('.goal-amounts').innerText()).replace(/\s/g, '').startsWith('13000'));
 
 // ── Изменение на B (оплата статьи) приходит на A ──
 await go(B.p, 'plan');
