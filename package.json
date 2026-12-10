@@ -1,7 +1,7 @@
 {
   "name": "kopilka",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -10,6 +10,7 @@
     "typecheck": "tsc -b",
     "icons": "node scripts/icons.mjs",
     "test:smoke": "node scripts/smoke.mjs",
+    "test:sync": "node scripts/sync.mjs",
     "shots": "node scripts/shots.mjs",
     "test:offline": "node scripts/offline.mjs"
   },

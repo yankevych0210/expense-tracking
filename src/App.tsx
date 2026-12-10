@@ -6,6 +6,7 @@ import { groupTxByPlan, pickActivePeriod, summarize, viewPlanItem } from './lib/
 import { collectDue, notifyIfDue, reminderSettings, updateAppBadge } from './lib/reminders';
 import { fmtShort } from './lib/dates';
 import { requestPersistence } from './db/db';
+import { startSync, useSyncStatus } from './sync/engine';
 import { Onboarding } from './screens/Onboarding';
 import { Overview } from './screens/Overview';
 import { Plan } from './screens/Plan';
@@ -48,10 +49,12 @@ function useTheme(mode: 'system' | 'light' | 'dark' | undefined) {
 export default function App() {
   const data = useAppData();
   const { tab } = useUI();
+  const sync = useSyncStatus();
   useTheme(data?.settings.theme);
 
   useEffect(() => {
     requestPersistence();
+    startSync();
   }, []);
 
   const ctx = useMemo(() => {
@@ -105,7 +108,11 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <div className="sidebar-foot">Данные хранятся на этом устройстве и работают без интернета</div>
+          <div className="sidebar-foot">
+            {sync.enabled
+              ? 'Работает без интернета, синхронизируется между устройствами с шифрованием'
+              : 'Данные хранятся на этом устройстве и работают без интернета'}
+          </div>
         </aside>
 
         <div className="main">

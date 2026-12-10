@@ -1,4 +1,4 @@
-import { db, SCHEMA_VERSION } from './db';
+import { dataTables, db, deleteAllData, SCHEMA_VERSION } from './db';
 import type { Account, Category, Installment, Kind, Period, PlanItem, Settings, Transaction } from './types';
 import { addDays, monthPeriod, today } from '../lib/dates';
 import { uid } from '../lib/id';
@@ -62,8 +62,8 @@ async function writeAll(p: {
   transactions?: Transaction[];
   installments?: Installment[];
 }) {
-  await db.transaction('rw', db.tables, async () => {
-    await Promise.all(db.tables.map(t => t.clear()));
+  await db.transaction('rw', dataTables(), async () => {
+    await deleteAllData();
     await db.settings.put(p.settings);
     await db.accounts.bulkPut(p.accounts);
     await db.categories.bulkPut(p.categories);

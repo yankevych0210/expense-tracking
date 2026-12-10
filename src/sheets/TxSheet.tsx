@@ -106,6 +106,8 @@ export function TxSheet({ tx, preset }: { tx?: Transaction; preset?: Partial<TxD
           {tx && (
             <Button
               variant="danger"
+              aria-label="Удалить операцию"
+              title="Удалить операцию"
               onClick={async () => {
                 const snap = await deleteTransaction(tx.id);
                 ui.close();

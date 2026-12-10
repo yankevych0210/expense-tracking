@@ -10,12 +10,15 @@ import type { Currency, Kind } from '../db/types';
 import { CatBadge, Segmented, SectionTitle } from '../components/ui';
 import { QuickSettings } from '../components/QuickSettings';
 import { ReminderSettingsCard } from '../components/ReminderSettings';
+import { SyncSettingsCard } from '../components/SyncSettings';
+import { useSyncStatus } from '../sync/engine';
 
 export function SettingsScreen() {
   const { data } = useApp();
   const [catKind, setCatKind] = useState<Kind>('expense');
   const file = useRef<HTMLInputElement>(null);
   const s = data.settings;
+  const sync = useSyncStatus();
   const cats = data.categories.filter(c => c.kind === catKind && !c.archived);
 
   const download = async () => {
@@ -44,6 +47,8 @@ export function SettingsScreen() {
           ]}
         />
       </section>
+
+      <SyncSettingsCard />
 
       <section className="card">
         <SectionTitle>Курсы валют</SectionTitle>
@@ -133,7 +138,9 @@ export function SettingsScreen() {
       <section className="card">
         <SectionTitle>Данные</SectionTitle>
         <p className="card-text">
-          Всё хранится только на этом устройстве. Делайте резервную копию раз в неделю — её можно открыть на другом телефоне или компьютере.
+          {sync.enabled
+            ? 'Данные хранятся на устройстве и синхронизируются в зашифрованном виде. Резервная копия всё равно не помешает — раз в месяц.'
+            : 'Всё хранится только на этом устройстве. Делайте резервную копию раз в неделю или включите синхронизацию.'}
         </p>
         <div className="list">
           <button type="button" className="list-row" onClick={download}>
@@ -195,7 +202,9 @@ export function SettingsScreen() {
             onClick={() =>
               ui.confirm({
                 title: 'Удалить все данные?',
-                text: 'Счета, операции, планы и настройки будут удалены с этого устройства. Сначала скачайте резервную копию.',
+                text: sync.enabled
+                  ? 'Данные удалятся только с этого устройства, синхронизация на нём отключится. На других устройствах всё останется.'
+                  : 'Счета, операции, планы и настройки будут удалены с этого устройства. Сначала скачайте резервную копию.',
                 confirmLabel: 'Удалить всё',
                 danger: true,
                 onConfirm: async () => {

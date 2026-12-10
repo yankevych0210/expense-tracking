@@ -2,7 +2,7 @@
  * Все изменения данных проходят через эти функции — так статусы статей плана,
  * счётчики рассрочек и базовые суммы всегда остаются согласованными.
  */
-import { db, SCHEMA_VERSION } from './db';
+import { dataTables, db, deleteAllData, SCHEMA_VERSION } from './db';
 import type {
   Account,
   BackupFile,
@@ -15,6 +15,7 @@ import type {
   Transaction
 } from './types';
 import { uid } from '../lib/id';
+import { disconnectSync } from '../sync/engine';
 import { fromBase, planNet, round2, toBase } from '../lib/money';
 import { addDays, addMonths, fromISO, MONTHS_NOM, toISO, today } from '../lib/dates';
 
@@ -38,7 +39,7 @@ export interface Snapshot {
 
 /** Восстанавливает данные из снимка, сделанного перед операцией */
 export async function restoreSnapshot(s: Snapshot) {
-  await db.transaction('rw', db.tables, async () => {
+  await db.transaction('rw', dataTables(), async () => {
     for (const [t, ids] of Object.entries(s.remove)) await db.table(t).bulkDelete(ids as string[]);
     for (const [t, rows] of Object.entries(s.put)) await db.table(t).bulkPut(rows as unknown[]);
   });
@@ -410,8 +411,8 @@ export async function importBackup(data: unknown) {
     throw new Error('Это не файл резервной копии Копилки');
   }
   if (b.schemaVersion > SCHEMA_VERSION) throw new Error('Файл создан более новой версией приложения');
-  await db.transaction('rw', db.tables, async () => {
-    await Promise.all(db.tables.map(t => t.clear()));
+  await db.transaction('rw', dataTables(), async () => {
+    await deleteAllData();
     await db.settings.put({ ...b.settings, onboarded: true, schemaVersion: SCHEMA_VERSION });
     await db.accounts.bulkPut(b.accounts);
     await db.categories.bulkPut(b.categories ?? []);
@@ -422,7 +423,12 @@ export async function importBackup(data: unknown) {
   });
 }
 
+/**
+ * Удалить все данные с ЭТОГО устройства. Синхронизация отключается заранее,
+ * поэтому удаление не уходит на другие устройства.
+ */
 export async function wipeAll() {
+  disconnectSync();
   await db.transaction('rw', db.tables, async () => {
     await Promise.all(db.tables.map(t => t.clear()));
   });

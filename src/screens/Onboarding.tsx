@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
-import { CalendarCheck2, FileUp, Sparkles, WifiOff } from 'lucide-react';
+import { CalendarCheck2, FileUp, Link2, Sparkles, WifiOff } from 'lucide-react';
 import { seedDemo, seedEmpty } from '../db/seed';
 import { importBackup } from '../db/ops';
 import { Button } from '../components/ui';
+import { JoinSyncForm } from '../components/SyncSettings';
 
 export function Onboarding() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [join, setJoin] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
   const run = async (fn: () => Promise<void>) => {
@@ -35,10 +37,15 @@ export function Onboarding() {
             <Sparkles size={18} /> «Свободно до конца периода» и лимит на день
           </li>
           <li>
-            <WifiOff size={18} /> Всё хранится на устройстве и работает офлайн
+            <WifiOff size={18} /> Работает офлайн, синхронизация между устройствами — с шифрованием
           </li>
         </ul>
 
+        {join ? (
+          <div className="onb-join">
+            <JoinSyncForm onCancel={() => setJoin(false)} />
+          </div>
+        ) : (
         <div className="onb-actions">
           <Button variant="primary" size="lg" block disabled={busy} onClick={() => run(seedEmpty)}>
             Начать с чистого листа
@@ -48,6 +55,9 @@ export function Onboarding() {
           </Button>
           <Button variant="ghost" block disabled={busy} onClick={() => file.current?.click()}>
             <FileUp size={17} /> Восстановить из резервной копии
+          </Button>
+          <Button variant="ghost" block disabled={busy} onClick={() => setJoin(true)}>
+            <Link2 size={17} /> Подключить к другому устройству
           </Button>
           <input
             ref={file}
@@ -60,6 +70,7 @@ export function Onboarding() {
             }}
           />
         </div>
+        )}
         {error && <p className="onb-error">{error}</p>}
       </div>
     </div>
