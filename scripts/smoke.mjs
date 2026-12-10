@@ -7,7 +7,14 @@ import { browserPath } from './browser.mjs';
 
 const URL = process.env.URL ?? 'http://localhost:5173/';
 const b = await chromium.launch({ executablePath: browserPath() });
-const p = await b.newPage({ viewport: { width: 390, height: 844 }, locale: 'ru-RU' });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU', acceptDownloads: true });
+const p = await ctx.newPage();
+// Подменяем Badging API, чтобы проверить число на иконке
+await p.addInitScript(() => {
+  window.__badge = null;
+  navigator.setAppBadge = n => { window.__badge = n; return Promise.resolve(); };
+  navigator.clearAppBadge = () => { window.__badge = 0; return Promise.resolve(); };
+});
 const errors = [];
 p.on('pageerror', e => errors.push(e.message));
 let failed = 0;
@@ -134,6 +141,36 @@ await go('plan');
 const cashBefore = await p.locator('.plan-row.is-done').count();
 await swipe(p.locator('.swipe-content', { hasText: 'Интернет' }), 40);
 expect('Короткий свайп ничего не делает', await p.locator('.plan-row.is-done').count(), cashBefore);
+
+// ── Напоминания ──
+await go('overview');
+const bellText = await p.locator('.bell-count').innerText().catch(() => '0');
+const bell = Number(bellText);
+await p.locator('.topbar-bell').click();
+await p.waitForTimeout(400);
+expect('Колокольчик = строк в напоминаниях', await p.locator('.sheet .plan-row').count(), bell);
+const urgent = await p.locator('.sheet .rem-section').filter({ hasNotText: /ближайшие|Завтра/ }).locator('.plan-row').count();
+expect('Значок на иконке = просрочено + сегодня', await p.evaluate(() => window.__badge ?? 0), urgent);
+
+const calLabel = await p.locator('.sheet-foot .btn-primary').innerText();
+const calN = num(calLabel.split('(')[1] || '0');
+const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('.sheet-foot .btn-primary').click()]);
+const ics = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
+expect('Событий в календаре = числу на кнопке', (ics.match(/BEGIN:VEVENT/g) || []).length, calN);
+expect('У каждого события есть будильник', (ics.match(/BEGIN:VALARM/g) || []).length >= calN ? 1 : 0, 1);
+const long = ics.split('\r\n').filter(l => Buffer.byteLength(l, 'utf8') > 75).length;
+expect('Строки .ics ≤ 75 байт (RFC 5545)', long, 0);
+expect('Переводы строк CRLF', ics.includes('\n') && !/[^\r]\n/.test(ics) ? 1 : 0, 1);
+
+// Оплата из напоминаний уменьшает счётчик
+if (bell > 0) {
+  await p.locator('.sheet .plan-row .check').first().click();
+  await p.waitForTimeout(400);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(300);
+  const after = Number(await p.locator('.bell-count').innerText().catch(() => '0'));
+  expect('Счётчик после оплаты из напоминаний', after, bell - 1);
+}
 
 // Личная резервная копия (только если лежит локально в private/)
 const backup = existsSync('private') && readdirSync('private').find(f => f.endsWith('.json'));

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, CalendarClock, ChevronRight, Info, Send, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BellRing, CalendarClock, ChevronRight, Info, Send, Wallet } from 'lucide-react';
 import { useApp } from '../lib/context';
 import { ui } from '../lib/store';
 import { fmt } from '../lib/money';
@@ -7,11 +7,12 @@ import { fmtLong, plural } from '../lib/dates';
 import { summaryText, shareOrCopy } from '../lib/share';
 import { Button, Empty, Money, Progress, SectionTitle } from '../components/ui';
 import { PlanRow, TxRow } from '../components/rows';
+import { totalsText } from '../lib/reminders';
 import { QuickBar } from '../components/QuickBar';
 import type { CategoryBreakdown } from '../lib/calc';
 
 export function Overview() {
-  const { data, summary: s } = useApp();
+  const { data, summary: s, due } = useApp();
   const catMap = useMemo(() => new Map(data.categories.map(c => [c.id, c])), [data.categories]);
   const accMap = useMemo(() => new Map(data.accounts.map(a => [a.id, a])), [data.accounts]);
 
@@ -33,6 +34,19 @@ export function Overview() {
 
   return (
     <div className="overview">
+      {due.urgentCount > 0 && (
+        <button type="button" className={`due-banner${due.overdue.length ? ' is-overdue' : ''}`} onClick={() => ui.open({ type: 'reminders' })}>
+          <BellRing size={18} />
+          <span className="due-text">
+            <strong>
+              {due.overdue.length ? `Просрочено: ${due.overdue.length}` : `Сегодня: ${due.today.length} ${plural(due.today.length, 'платёж', 'платежа', 'платежей')}`}
+            </strong>
+            {due.overdue.length > 0 && due.today.length > 0 && <> · сегодня {due.today.length}</>}
+            <span className="due-sum">{totalsText([...due.overdue, ...due.today])}</span>
+          </span>
+          <ChevronRight size={17} />
+        </button>
+      )}
       <section className={`hero${negative ? ' is-negative' : ''}`}>
         <div className="hero-top">
           <span className="hero-label">

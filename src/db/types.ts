@@ -25,8 +25,21 @@ export interface Settings {
   onboarded: boolean;
   /** Закреплённые быстрые траты (одно касание) */
   quickTemplates?: QuickTemplate[];
+  /** Напоминания о сроках */
+  reminders?: ReminderSettings;
   /** Схема данных — для будущих миграций импорта */
   schemaVersion: number;
+}
+
+export interface ReminderSettings {
+  /** Системное уведомление при открытии приложения (раз в день) */
+  notify: boolean;
+  /** За сколько дней напоминать (0 — в день платежа) */
+  daysBefore: number;
+  /** Время будильника в календаре, HH:MM */
+  time: string;
+  /** Число платежей на иконке приложения */
+  badge: boolean;
 }
 
 /** Шаблон быстрой операции */

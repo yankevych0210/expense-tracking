@@ -9,6 +9,7 @@ import { seedDemo } from '../db/seed';
 import type { Currency, Kind } from '../db/types';
 import { CatBadge, Segmented, SectionTitle } from '../components/ui';
 import { QuickSettings } from '../components/QuickSettings';
+import { ReminderSettingsCard } from '../components/ReminderSettings';
 
 export function SettingsScreen() {
   const { data } = useApp();
@@ -63,6 +64,8 @@ export function SettingsScreen() {
           <RefreshCw size={14} /> Пересчитать прошлые валютные операции
         </button>
       </section>
+
+      <ReminderSettingsCard />
 
       <QuickSettings />
 

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Ban, CircleDollarSign, RotateCcw, Trash2, X } from 'lucide-react';
+import { Ban, CalendarPlus, CircleDollarSign, RotateCcw, Trash2, X } from 'lucide-react';
 import { useApp } from '../lib/context';
 import { ui } from '../lib/store';
 import { deletePlanItem, savePlanItem, setPlanSkipped } from '../db/ops';
 import { fmt, fromBase, parseAmount, planNet, round2, toBase, CURRENCY_SYMBOL } from '../lib/money';
-import { fmtLong } from '../lib/dates';
+import { fmtLong, today } from '../lib/dates';
+import { reminderSettings } from '../lib/reminders';
+import { exportToCalendar } from './RemindersSheet';
 import { groupTxByPlan, viewPlanItem } from '../lib/calc';
 import { CURRENCIES, type Currency, type Kind, type PlanItem } from '../db/types';
 import { Button, Chip, Field, Progress, Segmented, Sheet, Switch } from '../components/ui';
@@ -146,6 +148,15 @@ export function PlanSheet({ item, preset }: { item?: PlanItem; preset?: Partial<
                   <Ban size={15} /> Пропустить
                 </Button>
               ) : null}
+              {status !== 'done' && status !== 'skipped' && item.dueDate && item.dueDate >= today() && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => exportToCalendar([{ item, amount: view.remainingBase }], reminderSettings(data.settings), 'kopilka-platezh.ics')}
+                >
+                  <CalendarPlus size={15} /> Напомнить
+                </Button>
+              )}
             </div>
           </div>
         )}

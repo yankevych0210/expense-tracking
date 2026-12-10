@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react';
-import { ArrowLeftRight, ChevronDown, LayoutGrid, ListChecks, Plus, Settings as SettingsIcon, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Bell, ChevronDown, LayoutGrid, ListChecks, Plus, Settings as SettingsIcon, Wallet } from 'lucide-react';
 import { useAppData, useUI, ui, type Tab } from './lib/store';
 import { AppContext } from './lib/context';
-import { pickActivePeriod, summarize } from './lib/calc';
+import { groupTxByPlan, pickActivePeriod, summarize, viewPlanItem } from './lib/calc';
+import { collectDue, notifyIfDue, reminderSettings, updateAppBadge } from './lib/reminders';
 import { fmtShort } from './lib/dates';
 import { requestPersistence } from './db/db';
 import { Onboarding } from './screens/Onboarding';
@@ -56,8 +57,25 @@ export default function App() {
   const ctx = useMemo(() => {
     if (!data) return null;
     const period = pickActivePeriod(data.periods, data.settings.activePeriodId);
-    return { data, period, summary: period ? summarize(period, data) : undefined };
+    // Остатки по всем статьям (учитывая частичные оплаты) — для напоминаний
+    const txByPlan = groupTxByPlan(data.transactions);
+    const remaining = new Map(data.planItems.map(i => [i.id, viewPlanItem(i, txByPlan, data.settings.rates).remainingBase]));
+    const due = collectDue(data.planItems, data.settings, remaining);
+    return { data, period, summary: period ? summarize(period, data) : undefined, due };
   }, [data]);
+
+  // Значок на иконке и уведомление — при изменениях и при возвращении в приложение
+  useEffect(() => {
+    if (!ctx) return;
+    const run = () => {
+      updateAppBadge(ctx.due.urgentCount, reminderSettings(ctx.data.settings).badge);
+      notifyIfDue(ctx.due, ctx.data.settings);
+    };
+    run();
+    const onVis = () => document.visibilityState === 'visible' && run();
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [ctx]);
 
   if (data === undefined) return <div className="boot" />;
   if (data === null || !ctx) return <Onboarding />;
@@ -105,9 +123,21 @@ export default function App() {
                   </button>
                 )}
               </div>
-              <IconButton label="Настройки" className="topbar-settings" onClick={() => ui.setTab('settings')}>
-                <SettingsIcon size={21} />
-              </IconButton>
+              <div className="topbar-actions">
+                <IconButton
+                  label={ctx.due.all.length ? `Напоминания: ${ctx.due.all.length}` : 'Напоминания'}
+                  className="topbar-bell"
+                  onClick={() => ui.open({ type: 'reminders' })}
+                >
+                  <Bell size={20} />
+                  {ctx.due.all.length > 0 && (
+                    <span className={`bell-count${ctx.due.urgentCount ? ' is-urgent' : ''}`}>{ctx.due.all.length}</span>
+                  )}
+                </IconButton>
+                <IconButton label="Настройки" className="topbar-settings" onClick={() => ui.setTab('settings')}>
+                  <SettingsIcon size={21} />
+                </IconButton>
+              </div>
             </div>
           </header>
 

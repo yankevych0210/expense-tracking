@@ -36,6 +36,7 @@ export type SheetState =
   | { type: 'category'; category?: Category; kind: Kind }
   | { type: 'period'; period?: Period }
   | { type: 'periods' }
+  | { type: 'reminders' }
   | { type: 'installment'; installment?: Installment }
   | { type: 'confirm'; title: string; text: string; confirmLabel: string; danger?: boolean; onConfirm: () => void | Promise<void> };
 
