@@ -12,12 +12,18 @@
 - PWA: `vite-plugin-pwa` — устанавливается на iPhone/Android/компьютер.
 - Иконки: lucide-react. Шрифт: Onest (кириллица).
 
+## Деплой
+- Прод: https://expense-tracking-rust.vercel.app (Vercel, проект `expense-tracking`). Push в `main` = автодеплой.
+- GitHub: `yankevych0210/expense-tracking` (приватный).
+- Код на хостинге публичен по ссылке — поэтому никаких личных данных в репозитории.
+
 ## Команды
 - `npm run dev` — разработка (доступно по сети — можно открыть с телефона в той же Wi-Fi).
 - `npm run build` — проверка типов + сборка в `dist/`.
 - `npm run test:smoke` — сквозная проверка логики (нужен запущенный dev-сервер на :5173, `URL=...` чтобы сменить).
 - `npm run shots` — скриншоты экранов в `screenshots/` (нужен `vite preview` на :4173 или `URL=`).
 - `npm run icons` — пересобрать PNG-иконки из `public/favicon.svg`.
+- `npm run test:offline` — проверка офлайн-режима PWA (`URL=` прода или `vite preview`).
 Скрипты Playwright ищут Chromium в `~/Library/Caches/ms-playwright` (см. `scripts/browser.mjs`).
 
 ## Правила

@@ -10,7 +10,8 @@
     "typecheck": "tsc -b",
     "icons": "node scripts/icons.mjs",
     "test:smoke": "node scripts/smoke.mjs",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "test:offline": "node scripts/offline.mjs"
   },
   "dependencies": {
     "@fontsource-variable/onest": "^5.3.2",
