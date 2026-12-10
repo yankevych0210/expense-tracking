@@ -2,15 +2,16 @@ import { useRef, useState } from 'react';
 import { ChevronRight, Download, FileUp, Monitor, Moon, Plus, RefreshCw, Smartphone, Sun, Trash2 } from 'lucide-react';
 import { useApp } from '../lib/context';
 import { ui } from '../lib/store';
-import { fmt, parseAmount } from '../lib/money';
+import { fmt } from '../lib/money';
 import { fmtShort } from '../lib/dates';
-import { exportBackup, importBackup, recalcBaseAmounts, updateSettings, wipeAll } from '../db/ops';
+import { exportBackup, importBackup, updateSettings, wipeAll } from '../db/ops';
 import { seedDemo } from '../db/seed';
-import type { Currency, Kind } from '../db/types';
+import type { Kind } from '../db/types';
 import { CatBadge, Segmented, SectionTitle } from '../components/ui';
 import { QuickSettings } from '../components/QuickSettings';
 import { ReminderSettingsCard } from '../components/ReminderSettings';
 import { SyncSettingsCard } from '../components/SyncSettings';
+import { RatesCard } from '../components/RatesCard';
 import { useSyncStatus } from '../sync/engine';
 
 export function SettingsScreen() {
@@ -50,25 +51,7 @@ export function SettingsScreen() {
 
       <SyncSettingsCard />
 
-      <section className="card">
-        <SectionTitle>Курсы валют</SectionTitle>
-        <p className="card-text">Используются для статей и счетов в валюте. Сколько гривен за 1 единицу:</p>
-        <div className="rates">
-          {(['USD', 'EUR', 'USDT'] as Currency[]).map(c => (
-            <RateInput key={c} currency={c} value={s.rates[c]} onChange={v => updateSettings({ rates: { ...s.rates, [c]: v } })} />
-          ))}
-        </div>
-        <button
-          type="button"
-          className="link-btn"
-          onClick={async () => {
-            await recalcBaseAmounts();
-            ui.toast('Операции в валюте пересчитаны по новым курсам');
-          }}
-        >
-          <RefreshCw size={14} /> Пересчитать прошлые валютные операции
-        </button>
-      </section>
+      <RatesCard />
 
       <ReminderSettingsCard />
 
@@ -238,25 +221,5 @@ export function SettingsScreen() {
 
       <p className="version">Копилка · версия {__APP_VERSION__}</p>
     </div>
-  );
-}
-
-function RateInput({ currency, value, onChange }: { currency: Currency; value: number; onChange: (v: number) => void }) {
-  const [raw, setRaw] = useState(String(value));
-  return (
-    <label className="rate">
-      <span className="rate-cur">{currency === 'USD' ? '$ USD' : currency === 'EUR' ? '€ EUR' : '₮ USDT'}</span>
-      <input
-        inputMode="decimal"
-        value={raw}
-        onChange={e => setRaw(e.target.value)}
-        onBlur={() => {
-          const v = parseAmount(raw);
-          if (v > 0) onChange(v);
-          else setRaw(String(value));
-        }}
-      />
-      <span className="rate-uah">₴</span>
-    </label>
   );
 }

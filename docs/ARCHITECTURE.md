@@ -83,6 +83,11 @@ api/
 - Уведомление: `notifyIfDue` через `registration.showNotification`, не чаще раза в день (`localStorage: kopilka.notified`). Нажатие обрабатывает `public/sw-notifications.js` (подключён в service worker через `workbox.importScripts`).
 - Календарь: `buildICS` — событие в день срока в `time`, будильники в момент события и за `daysBefore` дней; `UID = <id статьи>@kopilka`; строки свёрнуты по 75 байт (RFC 5545). `deliverICS` — «Поделиться» на телефоне, иначе скачивание.
 
+## Курс НБУ
+
+`lib/nbu.ts → fetchNbuRates()` — USD и EUR из API НБУ (таймаут 10 с), USDT = USD, округление до копеек, дата курса.
+`components/RatesCard.tsx` — карточка курсов: предпросмотр, «Применить» пишет `settings.rates` и `settings.ratesNbuDate`; ручная правка сбрасывает `ratesNbuDate`.
+
 ## Резервная копия
 
 `exportBackup` → JSON со всеми таблицами и `schemaVersion`. `importBackup` полностью заменяет данные. Файл более новой схемы отклоняется.

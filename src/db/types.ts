@@ -19,6 +19,8 @@ export interface Settings {
   baseCurrency: 'UAH';
   /** Курс 1 единицы валюты к гривне */
   rates: Record<Currency, number>;
+  /** Дата курса НБУ, если курсы взяты оттуда (сбрасывается при ручной правке) */
+  ratesNbuDate?: ISODate;
   theme: ThemeMode;
   activePeriodId?: string;
   defaultAccountId?: string;

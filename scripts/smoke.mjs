@@ -172,6 +172,38 @@ if (bell > 0) {
   expect('Счётчик после оплаты из напоминаний', after, bell - 1);
 }
 
+// ── Курс НБУ (ответ подменён — тест не зависит от сети и реального курса) ──
+await go('settings');
+await p.route('https://bank.gov.ua/**', r => r.fulfill({
+  contentType: 'application/json',
+  headers: { 'access-control-allow-origin': '*' },
+  body: JSON.stringify([
+    { r030: 840, cc: 'USD', rate: 41.2345, exchangedate: '11.12.2026' },
+    { r030: 978, cc: 'EUR', rate: 44.5678, exchangedate: '11.12.2026' }
+  ])
+}));
+await p.locator('#rates').getByRole('button', { name: 'Курс НБУ' }).click();
+await p.locator('.nbu-preview').waitFor();
+expect('НБУ: предпросмотр — строк', await p.locator('.nbu-row').count(), 3);
+expect('НБУ: до применения курс не меняется', num(await p.locator('.nbu-old').first().innerText()), 45);
+await p.locator('.nbu-preview').getByRole('button', { name: 'Применить' }).click();
+await p.waitForTimeout(300);
+const rateVals = await p.locator('.rate input').evaluateAll(els => els.map(e => e.value));
+const okRates = rateVals.join('|') === '41.23|44.57|41.23';
+if (!okRates) failed++;
+console.log(`${okRates ? '✓' : '✗'} НБУ: USD/EUR/USDT применены: ${rateVals.join(' / ')}`);
+expect('НБУ: подпись с датой курса', (await p.locator('.rates-src').count()), 1);
+await p.locator('.rate input').first().fill('42');
+await p.locator('.rate input').first().blur();
+await p.waitForTimeout(300);
+expect('НБУ: ручная правка убирает подпись НБУ', await p.locator('.rates-src').count(), 0);
+await p.unroute('https://bank.gov.ua/**');
+await p.route('https://bank.gov.ua/**', r => r.abort());
+await p.locator('#rates').getByRole('button', { name: 'Курс НБУ' }).click();
+await p.locator('.toast', { hasText: 'Не удалось получить курс НБУ' }).waitFor({ timeout: 5000 }).then(() => true, () => false)
+  .then(ok => { if (!ok) failed++; console.log(`${ok ? '✓' : '✗'} НБУ без связи: понятное сообщение`); });
+await p.unroute('https://bank.gov.ua/**');
+
 // Личная резервная копия (только если лежит локально в private/)
 const backup = existsSync('private') && readdirSync('private').find(f => f.endsWith('.json'));
 if (backup) {

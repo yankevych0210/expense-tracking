@@ -787,3 +787,17 @@ textarea.input { height: auto; padding: 11px 13px; resize: vertical; min-height:
 .scanner-close { position: absolute; top: calc(env(safe-area-inset-top) + 14px); right: 14px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--camera-glass); color: var(--qr-light); backdrop-filter: blur(8px); }
 .scanner-hint { position: absolute; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 40px); text-align: center; color: var(--qr-light); font-size: 15px; line-height: 1.45; text-wrap: balance; }
 .scanner-hint.is-error { background: color-mix(in srgb, var(--neg) 90%, transparent); border-radius: 14px; padding: 12px 14px; }
+
+/* ───────────── Курс НБУ ───────────── */
+.rates-src { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--text-3); margin: -2px 0 8px; }
+.nbu-preview { background: var(--brand-soft); border-radius: var(--r-md); padding: 12px 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 10px; animation: fadeUp .25s var(--ease); }
+.nbu-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: var(--brand-ink); }
+.nbu-rows { display: flex; flex-direction: column; gap: 6px; }
+.nbu-row { display: grid; grid-template-columns: 64px 44px 14px max-content 1fr; align-items: center; gap: 8px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.nbu-cur { font-size: 12.5px; font-weight: 650; color: var(--text-2); }
+.nbu-old { color: var(--text-3); text-align: right; }
+.nbu-old.is-changed { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-3) 60%, transparent); }
+.nbu-arrow { color: var(--text-3); }
+.nbu-new { font-weight: 700; color: var(--text-2); }
+.nbu-new.is-changed { color: var(--text); }
+.nbu-note { font-size: 12px; color: var(--text-3); }
