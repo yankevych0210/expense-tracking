@@ -19,7 +19,9 @@ export interface Settings {
   baseCurrency: 'UAH';
   /** Курс 1 единицы валюты к гривне */
   rates: Record<Currency, number>;
-  /** Дата курса НБУ, если курсы взяты оттуда (сбрасывается при ручной правке) */
+  /** Откуда взяты курсы (сбрасывается при ручной правке) */
+  ratesSource?: RatesSource;
+  /** @deprecated v0.6 — дата курса НБУ; читается как ratesSource { provider: 'nbu' } */
   ratesNbuDate?: ISODate;
   theme: ThemeMode;
   activePeriodId?: string;
@@ -31,6 +33,15 @@ export interface Settings {
   reminders?: ReminderSettings;
   /** Схема данных — для будущих миграций импорта */
   schemaVersion: number;
+}
+
+export type RateProvider = 'nbu' | 'mono';
+/** Какой курс банка брать: покупка (банк покупает валюту), продажа или средний */
+export type MonoSide = 'buy' | 'sell' | 'mid';
+export interface RatesSource {
+  provider: RateProvider;
+  date: ISODate;
+  side?: MonoSide;
 }
 
 export interface ReminderSettings {

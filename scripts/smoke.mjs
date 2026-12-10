@@ -172,37 +172,63 @@ if (bell > 0) {
   expect('Счётчик после оплаты из напоминаний', after, bell - 1);
 }
 
-// ── Курс НБУ (ответ подменён — тест не зависит от сети и реального курса) ──
+// ── Курс НБУ и Монобанка (ответы подменены — тест не зависит от сети и реального курса) ──
 await go('settings');
-await p.route('https://bank.gov.ua/**', r => r.fulfill({
-  contentType: 'application/json',
-  headers: { 'access-control-allow-origin': '*' },
-  body: JSON.stringify([
-    { r030: 840, cc: 'USD', rate: 41.2345, exchangedate: '11.12.2026' },
-    { r030: 978, cc: 'EUR', rate: 44.5678, exchangedate: '11.12.2026' }
-  ])
-}));
-await p.locator('#rates').getByRole('button', { name: 'Курс НБУ' }).click();
-await p.locator('.nbu-preview').waitFor();
-expect('НБУ: предпросмотр — строк', await p.locator('.nbu-row').count(), 3);
-expect('НБУ: до применения курс не меняется', num(await p.locator('.nbu-old').first().innerText()), 45);
-await p.locator('.nbu-preview').getByRole('button', { name: 'Применить' }).click();
-await p.waitForTimeout(300);
-const rateVals = await p.locator('.rate input').evaluateAll(els => els.map(e => e.value));
-const okRates = rateVals.join('|') === '41.23|44.57|41.23';
-if (!okRates) failed++;
-console.log(`${okRates ? '✓' : '✗'} НБУ: USD/EUR/USDT применены: ${rateVals.join(' / ')}`);
-expect('НБУ: подпись с датой курса', (await p.locator('.rates-src').count()), 1);
+const json = body => r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+await p.route('https://bank.gov.ua/**', json([
+  { r030: 840, cc: 'USD', rate: 41.2345, exchangedate: '11.12.2026' },
+  { r030: 978, cc: 'EUR', rate: 44.5678, exchangedate: '11.12.2026' }
+]));
+await p.route('https://api.monobank.ua/**', json([
+  { currencyCodeA: 840, currencyCodeB: 980, date: 1796898606, rateBuy: 41.1, rateSell: 41.5 },
+  { currencyCodeA: 978, currencyCodeB: 980, date: 1796898606, rateBuy: 44.2, rateSell: 44.9 },
+  { currencyCodeA: 978, currencyCodeB: 840, date: 1796898606, rateBuy: 1.07, rateSell: 1.08 }
+]));
+const rateVals = () => p.locator('.rate input').evaluateAll(els => els.map(e => e.value).join(' / '));
+const same = (name, got, want) => { const ok = got === want; if (!ok) failed++; console.log(`${ok ? '✓' : '✗'} ${name}: ${got}${ok ? '' : ' (ожидалось ' + want + ')'}`); };
+const openRates = () => p.locator('#rates').getByRole('button', { name: 'Обновить курс' }).click();
+const applyRates = async () => { await p.locator('.nbu-preview').getByRole('button', { name: 'Применить' }).click(); await p.waitForTimeout(300); };
+
+await openRates();
+await p.locator('.nbu-row').first().waitFor();
+expect('Курс: предпросмотр НБУ — строк', await p.locator('.nbu-row').count(), 3);
+expect('Курс: до применения не меняется', num(await p.locator('.nbu-old').first().innerText()), 45);
+await applyRates();
+same('НБУ: USD/EUR/USDT применены', await rateVals(), '41.23 / 44.57 / 41.23');
+same('НБУ: подпись источника', await p.locator('.rates-src').innerText(), 'Официальный курс НБУ на 11 декабря');
+
+await openRates();
+await p.locator('.nbu-preview').getByRole('tab', { name: 'Монобанк' }).click();
+await p.locator('.nbu-row').first().waitFor();
+same('Монобанк: по умолчанию покупка', (await p.locator('.nbu-new').evaluateAll(e => e.map(x => x.textContent))).join(' '), '41,1 ₴ 44,2 ₴ 41,1 ₴');
+await p.locator('.nbu-preview').getByRole('tab', { name: 'Продажа' }).click();
+await applyRates();
+same('Монобанк продажа применена', await rateVals(), '41.5 / 44.9 / 41.5');
+same('Монобанк: подпись источника', (await p.locator('.rates-src').innerText()).startsWith('Курс Монобанка (продажа)'), true);
+await openRates();
+same('Повторное открытие помнит Монобанк + продажа',
+  [await p.locator('.nbu-preview [role=tab][aria-selected=true]').evaluateAll(e => e.map(x => x.textContent.trim()).join('+'))].join(), 'Монобанк+Продажа');
+await p.locator('.nbu-preview').getByRole('tab', { name: 'Средний' }).click();
+await applyRates();
+same('Монобанк средний', await rateVals(), '41.3 / 44.55 / 41.3');
+
 await p.locator('.rate input').first().fill('42');
 await p.locator('.rate input').first().blur();
 await p.waitForTimeout(300);
-expect('НБУ: ручная правка убирает подпись НБУ', await p.locator('.rates-src').count(), 0);
+expect('Ручная правка убирает подпись источника', await p.locator('.rates-src').count(), 0);
+
 await p.unroute('https://bank.gov.ua/**');
 await p.route('https://bank.gov.ua/**', r => r.abort());
-await p.locator('#rates').getByRole('button', { name: 'Курс НБУ' }).click();
-await p.locator('.toast', { hasText: 'Не удалось получить курс НБУ' }).waitFor({ timeout: 5000 }).then(() => true, () => false)
-  .then(ok => { if (!ok) failed++; console.log(`${ok ? '✓' : '✗'} НБУ без связи: понятное сообщение`); });
+await p.reload(); await p.waitForSelector('#rates');
+await openRates();
+await p.locator('.nbu-preview').getByRole('tab', { name: 'НБУ' }).click();
+same('НБУ без связи: понятное сообщение', await p.locator('.nbu-preview .sync-error').innerText(), 'Не удалось получить курс НБУ — проверьте интернет');
+await p.unroute('https://api.monobank.ua/**');
+await p.route('https://api.monobank.ua/**', r => r.fulfill({ status: 429, headers: { 'access-control-allow-origin': '*' }, body: '{"errorDescription":"Too many requests"}' }));
+await p.locator('.nbu-preview').getByRole('tab', { name: 'Монобанк' }).click();
+same('Монобанк 429: понятное сообщение', await p.locator('.nbu-preview .sync-error', { hasText: 'раз в несколько минут' }).waitFor({ timeout: 5000 }).then(() => true, () => false), true);
 await p.unroute('https://bank.gov.ua/**');
+await p.unroute('https://api.monobank.ua/**');
 
 // Личная резервная копия (только если лежит локально в private/)
 const backup = existsSync('private') && readdirSync('private').find(f => f.endsWith('.json'));
