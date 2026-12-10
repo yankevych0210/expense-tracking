@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_description">Сколько свободно до конца периода и сколько можно тратить в день</string>
+    <string name="widget_empty">Откройте Копилку, чтобы увидеть, сколько свободно</string>
     <style name="WidgetLabel">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

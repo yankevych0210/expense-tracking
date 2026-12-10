@@ -28,7 +28,7 @@
 - `npm run icons` — пересобрать PNG-иконки из `public/favicon.svg`.
 - `npm run test:offline` — проверка офлайн-режима PWA (`URL=` прода или `vite preview`).
 Скрипты Playwright ищут Chromium в `~/Library/Caches/ms-playwright` (см. `scripts/browser.mjs`).
-- `npm run build:native` — веб-часть для iOS/Android (без service worker) + `cap sync`; затем `npm run ios` / `npm run android` открывает Xcode / Android Studio.
+- `npm run build:native` — веб-часть для iOS/Android (без service worker) + `cap sync`; затем `npm run ios` / `npm run android` открывает Xcode / Android Studio. APK без Android Studio: `cd android && JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew assembleDebug` (SDK в `~/Library/Android/sdk`, путь — в `android/local.properties`).
 
 ## Правила
 - **Никаких реальных финансовых данных в коде и документации.** Личное — только в `private/` (в .gitignore): резервные копии JSON и исходный HTML-прототип. Для примеров — `seedDemo` с выдуманными суммами.

@@ -10,7 +10,8 @@
         android:id="@+id/w_data"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:visibility="gone">
 
         <TextView style="@style/WidgetLabel" android:text="Свободно" />
         <TextView
@@ -18,7 +19,8 @@
             style="@style/WidgetValue"
             android:textSize="24sp" />
 
-        <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+        <!-- распорка: в виджетах разрешены только некоторые классы, обычный View — нет -->
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
 
         <TextView style="@style/WidgetLabel" android:text="в день" />
         <TextView
@@ -43,13 +45,15 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:visibility="gone">
+        android:visibility="visible">
 
         <TextView style="@style/WidgetValue" android:text="Копилка" android:textSize="15sp" />
-        <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+        <!-- распорка: в виджетах разрешены только некоторые классы, обычный View — нет -->
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
         <TextView
             android:id="@+id/w_empty_text"
             style="@style/WidgetLabel"
+            android:text="@string/widget_empty"
             android:maxLines="3"
             android:textSize="12sp" />
     </LinearLayout>
