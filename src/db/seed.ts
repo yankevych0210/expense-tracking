@@ -176,16 +176,83 @@ export async function seedDemo() {
     ]
   };
 
+  // Три прошлых месяца — чтобы было что сравнивать. Балансы счетов от этого не меняются:
+  // стартовый баланс сдвигаем на итог прошлых операций.
+  const history = demoHistory();
+  const shifted = accounts.map(a => {
+    const net = history.transactions.reduce((s, x) => s + (x.accountId !== a.id ? 0 : x.kind === 'income' ? x.amount : -x.amount), 0);
+    return { ...a, initialBalance: a.initialBalance - net };
+  });
+
   await writeAll({
     settings,
-    accounts,
+    accounts: shifted,
     categories,
-    periods: [period],
-    planItems,
-    transactions,
+    periods: [...history.periods, period],
+    planItems: [...history.planItems, ...planItems],
+    transactions: [...history.transactions, ...transactions],
     installments,
     goals: demoGoals()
   });
+}
+
+/** Выдуманная история за три прошлых месяца: всё оплачено, суммы немного гуляют */
+function demoHistory() {
+  const periods: Period[] = [];
+  const planItems: PlanItem[] = [];
+  const transactions: Transaction[] = [];
+  const now = Date.now();
+  // по месяцам: k = 3 (самый ранний) … 1 (прошлый)
+  const v = {
+    util: [3100, 2850, 2400],
+    food: [9800, 11200, 8700],
+    cafe: [2300, 3400, 1900],
+    taxi: [900, 1500, 700]
+  };
+  [3, 2, 1].forEach((k, idx) => {
+    const m = monthPeriod(addMonths(today(), -k));
+    const pid = uid('p_');
+    periods.push({ id: pid, ...m, createdAt: now - k * 1e9 });
+    const day = (n: number) => {
+      const d = addDays(m.start, n - 1);
+      return d > m.end ? m.end : d;
+    };
+    let order = 0;
+    const add = (kind: Kind, title: string, amount: number, categoryId: string, due: number, opts: { fact?: number; skip?: boolean; extra?: Partial<PlanItem> } = {}) => {
+      const it: PlanItem = {
+        id: uid('pi_'), periodId: pid, kind, title, amount, currency: 'UAH', categoryId, dueDate: day(due), recurring: true,
+        status: opts.skip ? 'skipped' : 'done', order: order++, createdAt: now - k * 1e9 + order, ...opts.extra
+      };
+      planItems.push(it);
+      if (!opts.skip) {
+        const amt = opts.fact ?? planNetBase(it);
+        transactions.push({ id: uid('t_'), date: day(due), kind, amount: amt, currency: 'UAH', baseAmount: amt, accountId: kind === 'expense' && it.accountId ? it.accountId : 'a_main', categoryId, planItemId: it.id, createdAt: now - k * 1e9 + order });
+      }
+    };
+    add('income', 'Зарплата', 1500, 'i_salary', 5, { extra: { currency: 'USD', taxPercent: 5, accountId: 'a_main' } });
+    add('income', 'Фриланс-проект', 8000, 'i_side', 20, { skip: k === 1, fact: k === 2 ? 6500 : undefined, extra: { recurring: false } });
+    add('expense', 'Аренда квартиры', 15000, 'c_home', 3);
+    add('expense', 'Коммунальные услуги', 2600, 'c_util', 10, { fact: v.util[idx] });
+    add('expense', 'Интернет и мобильная связь', 550, 'c_util', 10);
+    add('expense', `Телефон в рассрочку · платёж ${5 - k}/10`, 1650, 'c_loans', 10, { extra: { installmentId: 'in_phone', accountId: 'a_credit', recurring: false } });
+    add('expense', 'Спортзал', 900, 'c_health', 12);
+    add('expense', 'Подписки (музыка, облако)', 450, 'c_other', 15);
+    add('expense', 'Отложить на отпуск', 5000, 'c_travel', 25, { skip: k === 1 });
+    const free = (n: number, amount: number, categoryId: string, note: string, accountId = 'a_main') =>
+      transactions.push({ id: uid('t_'), date: day(n), kind: 'expense', amount, currency: 'UAH', baseAmount: amount, accountId, categoryId, note, createdAt: now - k * 1e9 + n });
+    [4, 11, 18, 26].forEach((n, i) => free(n, Math.round(v.food[idx] / 4) + i * 10, 'c_food', 'Продукты на неделю'));
+    [7, 16, 23].forEach(n => free(n, Math.round(v.cafe[idx] / 3), 'c_cafe', 'Кафе'));
+    [9, 21].forEach(n => free(n, Math.round(v.taxi[idx] / 2), 'c_car', 'Такси'));
+    if (k === 2) free(14, 4200, 'c_other', 'Зимняя куртка');
+    if (k === 1) free(19, 1800, 'c_pets', 'Ветеринар', 'a_cash');
+  });
+  return { periods, planItems, transactions };
+}
+
+/** План статьи в гривне по курсу демо (1 USD = 45 ₴), после налога */
+function planNetBase(i: PlanItem) {
+  const net = i.amount * (1 - (i.taxPercent ?? 0) / 100);
+  return Math.round(i.currency === 'USD' ? net * 45 : net);
 }
 
 /** Выдуманные цели для демо: одна на счёте накоплений, две — отметками */

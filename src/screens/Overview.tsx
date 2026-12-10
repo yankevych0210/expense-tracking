@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, BellRing, CalendarClock, ChevronRight, Info, Send, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BarChart3, BellRing, CalendarClock, ChevronRight, Info, Send, Wallet } from 'lucide-react';
 import { useApp } from '../lib/context';
 import { ui } from '../lib/store';
 import { fmt } from '../lib/money';
@@ -144,6 +144,11 @@ export function Overview() {
                 </span>
               )}
             </div>
+            {data.periods.length > 1 && (
+              <button type="button" className="link-btn kpi-compare" onClick={() => ui.open({ type: 'compare' })}>
+                <BarChart3 size={15} /> Сравнить с прошлыми периодами <ChevronRight size={15} />
+              </button>
+            )}
           </section>
 
           <section className="card">

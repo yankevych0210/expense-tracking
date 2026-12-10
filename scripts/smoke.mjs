@@ -478,6 +478,66 @@ expect('«Позже» скрывает подсказку', await p.locator('.b
   }
 }
 
+// ── Сравнение периодов: план и факт по месяцам ──
+{
+  await fresh();
+  await p.getByText('Посмотреть на примере').click();
+  await p.waitForSelector('.hero');
+  const free0 = await hero();
+  await go('plan');
+  await p.getByRole('button', { name: 'По месяцам' }).click();
+  await p.locator('.compare').waitFor();
+  expect('Демо: 4 периода на графике (3 прошлых + текущий)', await p.locator('.cmp-col').count(), 4);
+  same('Выбран текущий период', (await p.locator('.cmp-detail-head').innerText()).includes('идёт'), true);
+  await p.locator('.cmp-col').nth(1).click();
+  const det = (await p.locator('.cmp-detail .cmp-tr:not(.cmp-th)').allInnerTexts()).map(t => t.split('\n'));
+  const lastNum = r => num(r[r.length - 1]);
+  expect('Всего потрачено = по плану + вне плана', lastNum(det[3]), lastNum(det[1]) + lastNum(det[2]));
+  expect('Итог = доходы − всего потрачено', lastNum(det[4]), lastNum(det[0]) - lastNum(det[3]));
+  const catFacts = (await p.locator('.cmp-cats .cmp-tr:not(.cmp-th)').allInnerTexts()).map(t => num(t.split('\n')[2]));
+  expect('Категории в сумме = всего потрачено', catFacts.reduce((a, b) => a + b, 0), lastNum(det[3]));
+  same('Изменение к прошлому периоду показано', await p.locator('.cmp-cats .cmp-delta').count() > 0, true);
+  for (const row of (await p.locator('.cmp-periods .cmp-row-btn').allInnerTexts()).map(t => t.split('\n').filter(x => x !== 'идёт'))) {
+    expect(`«Все периоды» ${row[0]}: итог = доходы − расходы`, num(row[3]), num(row[1]) - num(row[2]));
+  }
+  await p.locator('.cmp-periods .cmp-row-btn').last().click();
+  same('Строка таблицы выбирает период', await p.locator('.cmp-col').first().getAttribute('aria-pressed'), 'true');
+  await p.locator('.sheet').getByRole('tab', { name: 'Итог' }).click();
+  expect('«Итог»: столбик на каждый период', await p.locator('.cmp-net').count(), 4);
+  await p.keyboard.press('Escape');
+  await go('overview');
+  expect('История не изменила «Свободно» текущего периода', await hero(), free0);
+  if (/localhost:5173/.test(URL)) {
+    const r = await p.evaluate(async () => {
+      const { periodStats, periodShort, categoryRows } = await import('/src/lib/compare.ts');
+      const P = (id, start, end) => ({ id, name: id, start, end, createdAt: 0 });
+      const p1 = P('p1', '2030-01-01', '2030-01-31'), p2 = P('p2', '2030-02-01', '2030-02-28');
+      const it = (id, periodId, kind, amount, status = 'done', categoryId = 'c1') => ({ id, periodId, kind, title: id, amount, currency: 'UAH', status, categoryId, recurring: false, order: 0, createdAt: 0 });
+      const tx = (date, kind, amount, planItemId, categoryId = 'c1') => ({ id: date + amount, date, kind, amount, currency: 'UAH', baseAmount: amount, accountId: 'a', planItemId, categoryId, createdAt: 0 });
+      const data = {
+        settings: { rates: { UAH: 1, USD: 40, EUR: 44, USDT: 40 } },
+        periods: [p1, p2],
+        categories: [{ id: 'c1', name: 'Дом', kind: 'expense' }, { id: 'c2', name: 'Еда', kind: 'expense' }],
+        planItems: [it('rent', 'p1', 'expense', 1000), it('sal', 'p1', 'income', 5000), it('gym', 'p1', 'expense', 300, 'skipped'), it('rent2', 'p2', 'expense', 1000, 'planned')],
+        transactions: [tx('2030-01-03', 'expense', 1100, 'rent'), tx('2030-01-05', 'income', 4800, 'sal'), tx('2030-01-10', 'expense', 700, undefined, 'c2'), tx('2030-02-02', 'expense', 350, undefined, 'c2')]
+      };
+      const s = periodStats(p1, data, '2030-02-10');
+      const s2 = periodStats(p2, data, '2030-02-10');
+      const cats = categoryRows(p2, p1, data).map(c => `${c.categoryId}:${c.plan}/${c.fact}/${c.prev}`).join(' ');
+      return {
+        s: [s.planIncome, s.factIncome, s.planExpense, s.paidPlanned, s.unplanned, s.factExpense, s.net, s.ongoing].join(' '),
+        s2: [s2.ongoing, s2.elapsed.toFixed(2)].join(' '),
+        cats,
+        short: [periodShort(p1), periodShort(p2, p1.start), periodShort(P('x', '2030-03-05', '2030-04-04'), p2.start), periodShort(P('y', '2031-01-01', '2031-01-15'), '2030-12-01')].join(' | ')
+      };
+    });
+    same('Сравнение: план без пропущенных, факт = по плану + вне плана', r.s, '5000 4800 1000 1100 700 1800 3000 false');
+    same('Сравнение: текущий период идёт, прошло 10 из 28 дней', r.s2, 'true 0.36');
+    same('Сравнение: категории — план, факт, прошлый период', r.cats, 'c1:1000/0/1100 c2:0/350/700');
+    same('Подписи периодов', r.short, 'янв ’30 | фев | 5 мар – 4 апр | 1–15 янв ’31');
+  }
+}
+
 // ── Экспорт в CSV / Google Таблицы ──
 {
   await fresh();
@@ -495,7 +555,19 @@ expect('«Позже» скрывает подсказку', await p.locator('.b
   same('CSV: BOM для Excel', ops.text.charCodeAt(0), 0xfeff);
   const lines = ops.text.slice(1).split('\r\n');
   same('CSV: заголовок операций через «;»', lines[0], 'Дата;Тип;Сумма;Валюта;Сумма, ₴;Счёт;На счёт;Зачислено;Категория;Статья плана;Комментарий');
-  const txCount = await p.evaluate(() => new Promise(res => { const q = indexedDB.open('kopilka'); q.onsuccess = () => { const g = q.result.transaction('transactions').objectStore('transactions').getAll(); g.onsuccess = () => { res(g.result.length); q.result.close(); }; }; }));
+  const txCount = await p.evaluate(() => new Promise(res => {
+    const q = indexedDB.open('kopilka');
+    q.onsuccess = () => {
+      const tr = q.result.transaction(['transactions', 'periods', 'settings']);
+      tr.objectStore('settings').get('main').onsuccess = e => {
+        const pid = e.target.result.activePeriodId;
+        tr.objectStore('periods').get(pid).onsuccess = e2 => {
+          const per = e2.target.result;
+          tr.objectStore('transactions').getAll().onsuccess = e3 => { res(e3.target.result.filter(t => t.date >= per.start && t.date <= per.end).length); q.result.close(); };
+        };
+      };
+    };
+  }));
   expect('CSV: все операции периода', lines.length - 1, txCount);
   same('CSV: имя файла без личных данных', /^kopilka-operations-\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\.csv$/.test(ops.name), true);
   const expRows = lines.slice(1).map(l => l.split(';')).filter(c => c[1] === 'Расход');

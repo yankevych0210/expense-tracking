@@ -81,6 +81,12 @@ api/
 `components/Sortable.tsx` — список с ручкой: pointer events + захват указателя, соседи сдвигаются на высоту перетаскиваемой строки, цель — по пересечению середин; автопрокрутка у краёв; стрелки ↑↓ на ручке. После броска порядок держится локально, пока `liveQuery` не вернёт его из базы.
 `ops.reorderPlanItems(periodId, kind, visibleIds, movedId)` — встраивает перемещённую статью перед соседом снизу (или после соседа сверху) в полном списке, обновляет `order` только у сдвинутых — корректно и при фильтре.
 
+## Сравнение периодов (`lib/compare.ts`)
+
+`periodStats(period, data)` — план доходов/расходов (статьи без пропущенных), факт в датах периода: `paidPlanned` (со статьёй) + `unplanned`, `net`, `ongoing`, `elapsed`.
+`compareStats(data)` — до 12 последних начавшихся периодов. `categoryRows(period, prev, data)` — план/факт по категориям и факт прошлого периода. `periodShort` — подпись оси.
+UI — `sheets/CompareSheet.tsx` (столбики на HTML/CSS, выбор периода касанием).
+
 ## Экспорт (`lib/export.ts`)
 
 `buildTable(data, dataset, scope)` → `{ headers, rows }` для операций, плана, счетов, целей; `toCSV` (BOM + CRLF) / `toDelimited` (TSV для буфера);

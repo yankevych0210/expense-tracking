@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, ChevronDown, Copy, GripVertical, ListPlus, Plus } from 'lucide-react';
+import { Check, ChevronDown, Copy, GripVertical, ListPlus, Plus, BarChart3 } from 'lucide-react';
 import { useApp } from '../lib/context';
 import { ui } from '../lib/store';
 import { fmt } from '../lib/money';
@@ -91,7 +91,12 @@ export function Plan() {
         </div>
         <Progress value={total ? doneSum / total : 0} tone={isExp ? 'brand' : 'pos'} />
         <div className="ps-foot">
-          {openCount ? `Открыто ${openCount} из ${list.length}` : list.length ? 'Все статьи закрыты' : 'Статей пока нет'}
+          <span>{openCount ? `Открыто ${openCount} из ${list.length}` : list.length ? 'Все статьи закрыты' : 'Статей пока нет'}</span>
+          {data.periods.length > 1 && (
+            <button type="button" className="link-btn" onClick={() => ui.open({ type: 'compare' })}>
+              <BarChart3 size={15} /> По месяцам
+            </button>
+          )}
         </div>
       </section>
 

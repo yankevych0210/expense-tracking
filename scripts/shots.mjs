@@ -72,6 +72,15 @@ async function run(name, viewport, theme) {
   await page.reload();
   await page.getByRole('button', { name: /Экспорт в CSV/ }).click();
   await shot('15-export', false);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { location.hash = 'plan'; });
+  await page.reload();
+  await page.getByRole('button', { name: 'По месяцам' }).click();
+  await page.locator('.compare').waitFor();
+  await page.locator('.cmp-col').nth(1).click();
+  await shot('16-compare', false);
+  await page.locator('.sheet-body').evaluate(e => e.scrollTo(0, 700));
+  await shot('17-compare-tables', false);
   console.log(name, errors.length ? 'ERRORS: ' + errors.join(' | ') : 'no errors');
   await ctx.close();
 }
