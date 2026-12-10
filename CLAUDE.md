@@ -15,7 +15,7 @@
 
 ## Деплой
 - Прод: https://expense-tracking-rust.vercel.app (Vercel, проект `expense-tracking`). Push в `main` = автодеплой.
-- Для синхронизации в проекте Vercel нужен Upstash Redis (Storage → Upstash → Connect): переменные `KV_REST_API_URL` / `KV_REST_API_TOKEN` (или `UPSTASH_REDIS_REST_*`). Без них `/api/sync` отвечает 503.
+- Для синхронизации в проекте Vercel нужен Upstash Redis (Storage → Upstash → Connect): переменные `KV_REST_API_URL` / `KV_REST_API_TOKEN` (или `UPSTASH_REDIS_REST_*`). Без них `/api/sync` отвечает 503. База и функция — во Франкфурте (`vercel.json → regions: fra1`), тариф Free, Eviction выключен (иначе Redis может стереть данные синхронизации).
 - GitHub: `yankevych0210/expense-tracking` (приватный).
 - Код на хостинге публичен по ссылке — поэтому никаких личных данных в репозитории.
 
