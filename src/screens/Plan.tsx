@@ -9,8 +9,10 @@ import type { Kind } from '../db/types';
 import { Button, CatBadge, Chip, Empty, Progress, Segmented } from '../components/ui';
 import { PlanRow } from '../components/rows';
 import { SwipeHint } from '../components/Swipeable';
+import { SortableList } from '../components/Sortable';
+import { reorderPlanItems } from '../db/ops';
 
-type Group = 'category' | 'date';
+type Group = 'category' | 'date' | 'manual';
 type Status = 'all' | 'open' | 'done';
 
 const PREFS_KEY = 'kopilka.plan.prefs';
@@ -55,7 +57,7 @@ export function Plan() {
   const left = isExp ? s.toPay : s.toReceive;
   const openCount = list.filter(v => v.item.status === 'planned' || v.item.status === 'partial').length;
 
-  const groups = prefs.group === 'category' ? groupByCategory(filtered) : groupByDate(filtered);
+  const groups = prefs.group === 'category' ? groupByCategory(filtered) : prefs.group === 'date' ? groupByDate(filtered) : [];
   const prevPeriod = [...data.periods].filter(p => p.start < period.start).sort((a, b) => (a.start < b.start ? 1 : -1))[0];
 
   return (
@@ -106,12 +108,16 @@ export function Plan() {
           ariaLabel="Группировка"
           options={[
             { value: 'category', label: 'Категории' },
-            { value: 'date', label: 'Сроки' }
+            { value: 'date', label: 'Сроки' },
+            { value: 'manual', label: 'Свой' }
           ]}
         />
       </div>
 
       {list.length > 0 && <SwipeHint id="plan" text="Смахните строку вправо — отметить оплату, влево — изменить или удалить" />}
+      {list.length > 0 && prefs.group === 'manual' && (
+        <SwipeHint id="sort" text="Свой порядок — как в чек-листе: тяните статью за ⋮⋮ справа. На компьютере — мышью или стрелками ↑↓ на ручке" />
+      )}
 
       {list.length === 0 ? (
         <Empty
@@ -131,6 +137,28 @@ export function Plan() {
             </div>
           }
         />
+      ) : prefs.group === 'manual' ? (
+        filtered.length === 0 ? (
+          <div className="soft-empty card">Нет статей по выбранному фильтру</div>
+        ) : (
+          <section className="card group group-manual" aria-label="Статьи в своём порядке">
+            <SortableList
+              className="rows"
+              items={filtered}
+              getId={v => v.item.id}
+              onReorder={(ids, moved) => reorderPlanItems(period.id, prefs.kind, ids, moved)}
+              render={(v, handle) => (
+                <PlanRow
+                  v={v}
+                  category={catMap.get(v.item.categoryId ?? '')}
+                  account={accMap.get(v.item.accountId ?? '')}
+                  showCategory
+                  handle={handle}
+                />
+              )}
+            />
+          </section>
+        )
       ) : groups.length === 0 ? (
         <div className="soft-empty card">Нет статей по выбранному фильтру</div>
       ) : (

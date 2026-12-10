@@ -87,6 +87,30 @@ export async function savePlanItem(draft: Omit<PlanItem, 'id' | 'createdAt' | 'o
 }
 
 /**
+ * Новый порядок статей одного типа в периоде. `visibleIds` — порядок на экране
+ * (может быть отфильтрован): перемещённая статья встаёт перед своим новым соседом снизу
+ * (или после соседа сверху), остальные сохраняют взаимный порядок. Меняются только сдвинутые.
+ */
+export async function reorderPlanItems(periodId: string, kind: PlanItem['kind'], visibleIds: string[], movedId: string) {
+  await db.transaction('rw', db.planItems, async () => {
+    const all = (await db.planItems.where('periodId').equals(periodId).toArray())
+      .filter(i => i.kind === kind)
+      .sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
+    const ids = all.map(i => i.id).filter(id => id !== movedId);
+    const pos = visibleIds.indexOf(movedId);
+    const below = visibleIds[pos + 1];
+    const above = visibleIds[pos - 1];
+    let at = below ? ids.indexOf(below) : above ? ids.indexOf(above) + 1 : ids.length;
+    if (at < 0) at = ids.length;
+    ids.splice(at, 0, movedId);
+    const byId = new Map(all.map(i => [i.id, i]));
+    for (const [order, id] of ids.entries()) {
+      if (byId.get(id)?.order !== order) await db.planItems.update(id, { order });
+    }
+  });
+}
+
+/**
  * Отметить статью выполненной: создаётся операция на остаток суммы.
  * Повторное нажатие снимает отметку и удаляет связанные операции.
  * Возвращает снимок для «Отменить».

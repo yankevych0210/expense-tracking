@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { AlertCircle, ArrowRight, Check, Pencil, Repeat, RotateCcw, Trash2 } from 'lucide-react';
 import type { PlanItemView } from '../lib/calc';
 import type { Account, Category, Transaction } from '../db/types';
@@ -15,7 +16,20 @@ export async function quickToggle(v: PlanItemView) {
   else ui.toast(v.item.kind === 'income' ? 'Получено — записано в операции' : 'Оплачено — записано в операции', snap);
 }
 
-export function PlanRow({ v, category, account, showCategory }: { v: PlanItemView; category?: Category; account?: Account; showCategory?: boolean }) {
+export function PlanRow({
+  v,
+  category,
+  account,
+  showCategory,
+  handle
+}: {
+  v: PlanItemView;
+  category?: Category;
+  account?: Account;
+  showCategory?: boolean;
+  /** Ручка перетаскивания (вид «Свой порядок») */
+  handle?: ReactNode;
+}) {
   const { item } = v;
   const done = item.status === 'done';
   const skipped = item.status === 'skipped';
@@ -94,6 +108,7 @@ export function PlanRow({ v, category, account, showCategory }: { v: PlanItemVie
         )}
         {item.status === 'partial' && !isForeign && <span className="amount-sub">осталось</span>}
       </div>
+      {handle}
     </div>
     </Swipeable>
   );

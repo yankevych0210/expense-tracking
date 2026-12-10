@@ -804,3 +804,25 @@ textarea.input { height: auto; padding: 11px 13px; resize: vertical; min-height:
 .nbu-head.is-muted { color: var(--text-3); font-weight: 600; }
 .nbu-preview .seg-sm { width: 100%; }
 .nbu-preview .seg-sm button { flex: 1; }
+
+/* ───────────── Перетаскивание статей ───────────── */
+.group-manual { padding-top: 6px; padding-bottom: 6px; }
+.sortable > .sort-item { position: relative; transition: transform .2s var(--ease); }
+.sortable > .sort-item + .sort-item { border-top: 1px solid var(--line); }
+.sortable > .sort-item > .swipe { border-radius: 12px; }
+.sortable.is-sorting { user-select: none; -webkit-user-select: none; }
+.sortable > .sort-item.is-dragging {
+  z-index: 5; transition: none; border-top-color: transparent;
+  background: var(--surface); border-radius: 14px;
+  box-shadow: var(--sh-3), 0 0 0 1px var(--line);
+}
+.sortable > .sort-item.is-dragging + .sort-item { border-top-color: transparent; }
+.drag-handle {
+  flex-shrink: 0; align-self: stretch; width: 32px; margin: -11px -4px -11px 0;
+  display: grid; place-items: center; color: var(--text-3);
+  cursor: grab; touch-action: none; border-radius: 10px;
+}
+.drag-handle:hover { color: var(--text-2); background: var(--surface-3); }
+.drag-handle:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.is-sorting .drag-handle { cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) { .sortable > .sort-item { transition: none; } }

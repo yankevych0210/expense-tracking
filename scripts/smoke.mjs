@@ -21,6 +21,7 @@ let failed = 0;
 const num = s => Number(s.replace('−', '-').replace(/[^\d-]/g, ''));
 const hero = async () => num(await p.locator('.hero-value').innerText());
 const stat = async i => num(await p.locator('.hs-value').nth(i).innerText());
+const same = (name, got, want) => { const ok = got === want; if (!ok) failed++; console.log(`${ok ? '✓' : '✗'} ${name}: ${got}${ok ? '' : ' (ожидалось ' + want + ')'}`); };
 const expect = (name, got, want) => {
   const ok = Math.abs(got - want) <= 1;
   if (!ok) failed++;
@@ -172,6 +173,76 @@ if (bell > 0) {
   expect('Счётчик после оплаты из напоминаний', after, bell - 1);
 }
 
+// ── Свой порядок статей: перетаскивание ──
+await go('plan');
+await p.getByRole('tab', { name: 'Свой' }).click();
+await p.waitForTimeout(200);
+const titles = () => p.locator('.group-manual .plan-title').allInnerTexts();
+const t0 = await titles();
+expect('Свой порядок: ручка у каждой статьи', await p.locator('.group-manual .drag-handle').count(), t0.length);
+// мышь: первую статью — на место третьей
+{
+  const h = p.locator('.group-manual .drag-handle').first();
+  const b0 = await h.boundingBox();
+  // сместить центр первой строки чуть ниже центра третьей
+  const c = await p.locator('.group-manual .sort-item').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }));
+  const dy = c[2] - c[0] + 6;
+  await p.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2);
+  await p.mouse.down();
+  for (let i = 1; i <= 10; i++) await p.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2 + (dy * i) / 10);
+  await p.mouse.up();
+  await p.waitForTimeout(500);
+}
+const want1 = [t0[1], t0[2], t0[0], ...t0.slice(3)];
+same('Перетаскивание мышью: 1-я → 3-я', (await titles()).join(' | '), want1.join(' | '));
+await go('plan');
+same('Порядок сохранился после перезагрузки', (await titles()).join(' | '), want1.join(' | '));
+// палец (touch): последнюю — наверх; свайп не срабатывает, статья не отмечается
+{
+  const doneBefore = await p.locator('.group-manual .plan-row.is-done').count();
+  const h = p.locator('.group-manual .drag-handle').last();
+  await h.scrollIntoViewIfNeeded();
+  await h.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y0 = r.top + r.height / 2;
+    const first = document.querySelector('.group-manual .sort-item').getBoundingClientRect();
+    const dy = first.top - y0 - 4;
+    const ev = (type, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', clientX: x, clientY: y, isPrimary: true, button: 0 }));
+    ev('pointerdown', y0);
+    for (let i = 1; i <= 12; i++) ev('pointermove', y0 + (dy * i) / 12);
+    ev('pointerup', y0 + dy);
+  });
+  await p.waitForTimeout(500);
+  const t2 = await titles();
+  same('Перетаскивание пальцем: последняя → первая', t2[0], want1[want1.length - 1]);
+  expect('Перетаскивание не отмечает оплату', await p.locator('.group-manual .plan-row.is-done').count(), doneBefore);
+}
+// клавиатура: вторую статью — вниз стрелкой
+{
+  const before = await titles();
+  await p.locator('.group-manual .drag-handle').nth(1).focus();
+  await p.keyboard.press('ArrowDown');
+  await p.waitForTimeout(400);
+  const after = await titles();
+  same('Стрелка ↓ на ручке сдвигает статью', [after[1], after[2]].join(' | '), [before[2], before[1]].join(' | '));
+  same('Фокус остаётся на ручке', await p.evaluate(() => document.activeElement?.classList.contains('drag-handle')), true);
+  await p.keyboard.press('Enter');
+  same('Enter на ручке не открывает статью', await p.locator('.sheet').count(), 0);
+}
+// новый порядок виден в соседнем виде по категориям? — нет, там авто; проверяем фильтр «Открытые» + перетаскивание
+await p.locator('.chip', { hasText: 'Открытые' }).click();
+await p.waitForTimeout(200);
+{
+  const vis = await titles();
+  const h = p.locator('.group-manual .drag-handle').nth(1);
+  await h.focus();
+  await p.keyboard.press('ArrowUp');
+  await p.waitForTimeout(400);
+  same('С фильтром: перемещение среди видимых', (await titles())[0], vis[1]);
+}
+await p.locator('.chip', { hasText: 'Все' }).click();
+await p.getByRole('tab', { name: 'Категории' }).click();
+
 // ── Курс НБУ и Монобанка (ответы подменены — тест не зависит от сети и реального курса) ──
 await go('settings');
 const json = body => r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
@@ -185,7 +256,6 @@ await p.route('https://api.monobank.ua/**', json([
   { currencyCodeA: 978, currencyCodeB: 840, date: 1796898606, rateBuy: 1.07, rateSell: 1.08 }
 ]));
 const rateVals = () => p.locator('.rate input').evaluateAll(els => els.map(e => e.value).join(' / '));
-const same = (name, got, want) => { const ok = got === want; if (!ok) failed++; console.log(`${ok ? '✓' : '✗'} ${name}: ${got}${ok ? '' : ' (ожидалось ' + want + ')'}`); };
 const openRates = () => p.locator('#rates').getByRole('button', { name: 'Обновить курс' }).click();
 const applyRates = async () => { await p.locator('.nbu-preview').getByRole('button', { name: 'Применить' }).click(); await p.waitForTimeout(300); };
 
