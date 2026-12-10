@@ -850,3 +850,22 @@ textarea.input { height: auto; padding: 11px 13px; resize: vertical; min-height:
 .bs-progress { margin-left: auto; font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .bs-skip { color: var(--text-2); }
 @media (min-width: 900px) { .bs-list, .bs-foot { max-width: 600px; margin-left: 52px; } }
+
+/* ───────────── Напоминание о резервной копии ───────────── */
+.backup-nudge {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+  padding: 12px 12px 12px 14px; border-radius: var(--r-lg);
+  background: var(--warn-soft); color: var(--text); animation: fadeUp .35s var(--ease);
+}
+.bn-icon { flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.bn-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text-2); line-height: 1.4; }
+.bn-text strong { font-size: 14.5px; color: var(--text); }
+.bn-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.bn-close { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--text-3); }
+.bn-close:hover { background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--text-2); }
+@media (max-width: 520px) {
+  .backup-nudge { flex-wrap: wrap; align-items: flex-start; }
+  .bn-text { flex-basis: calc(100% - 50px); }
+  .bn-actions { width: 100%; padding-left: 50px; }
+  .bn-actions .bs-btn { flex: 1; height: 36px; }
+}

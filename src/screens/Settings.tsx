@@ -4,10 +4,11 @@ import { useApp } from '../lib/context';
 import { ui } from '../lib/store';
 import { fmt } from '../lib/money';
 import { fmtShort } from '../lib/dates';
-import { exportBackup, importBackup, updateSettings, wipeAll } from '../db/ops';
+import { importBackup, updateSettings, wipeAll } from '../db/ops';
 import { seedDemo } from '../db/seed';
 import type { Kind } from '../db/types';
-import { CatBadge, Segmented, SectionTitle } from '../components/ui';
+import { CatBadge, Segmented, SectionTitle, Switch } from '../components/ui';
+import { backupAgo, downloadBackup, setBackupReminder } from '../lib/backup';
 import { QuickSettings } from '../components/QuickSettings';
 import { ReminderSettingsCard } from '../components/ReminderSettings';
 import { SyncSettingsCard } from '../components/SyncSettings';
@@ -23,14 +24,7 @@ export function SettingsScreen() {
   const cats = data.categories.filter(c => c.kind === catKind && !c.archived);
 
   const download = async () => {
-    const backup = await exportBackup();
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `kopilka-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    ui.toast('Резервная копия сохранена');
+    if ((await downloadBackup()) !== 'cancelled') ui.toast('Резервная копия сохранена');
   };
 
   return (
@@ -125,10 +119,21 @@ export function SettingsScreen() {
             ? 'Данные хранятся на устройстве и синхронизируются в зашифрованном виде. Резервная копия всё равно не помешает — раз в месяц.'
             : 'Всё хранится только на этом устройстве. Делайте резервную копию раз в неделю или включите синхронизацию.'}
         </p>
+        <Switch
+          checked={!s.backup?.off}
+          onChange={on => setBackupReminder(on)}
+          label="Напоминать о копии раз в неделю"
+          hint="Если копию не скачивали 7 дней"
+        />
         <div className="list">
           <button type="button" className="list-row" onClick={download}>
             <Download size={18} />
-            <span className="list-main">Скачать резервную копию (.json)</span>
+            <span className="list-main">
+              <span>Скачать резервную копию (.json)</span>
+              <span className="list-sub" data-testid="backup-last">
+                Последняя: {backupAgo(s.backup?.lastAt)}
+              </span>
+            </span>
           </button>
           <button type="button" className="list-row" onClick={() => file.current?.click()}>
             <FileUp size={18} />

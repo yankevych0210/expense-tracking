@@ -187,12 +187,17 @@ export function buildICS(items: { item: PlanItem; amount: number }[], r: Reminde
 }
 
 /** Отдать файл: на телефоне — через «Поделиться» (можно открыть в Календаре), иначе скачать */
-export async function deliverICS(ics: string, name: string) {
-  const file = new File([ics], name, { type: 'text/calendar' });
+export function deliverICS(ics: string, name: string) {
+  return deliverFile(ics, name, 'text/calendar', 'Напоминания о платежах');
+}
+
+/** Отдать файл: на телефоне — через «Поделиться» (можно сохранить в Файлы), иначе скачать */
+export async function deliverFile(content: string, name: string, type: string, title: string) {
+  const file = new File([content], name, { type });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (matchMedia('(pointer: coarse)').matches && nav.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'Напоминания о платежах' });
+      await navigator.share({ files: [file], title });
       return 'shared' as const;
     } catch (e) {
       if ((e as Error).name === 'AbortError') return 'cancelled' as const;

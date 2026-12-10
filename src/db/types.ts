@@ -34,6 +34,8 @@ export interface Settings {
    * done — счета, баланс которых уже уточнён или подтверждён.
    */
   balanceSetup?: { done: string[] };
+  /** Резервная копия: когда делали и когда напомнить (раз в неделю) */
+  backup?: BackupState;
   /** Напоминания о сроках */
   reminders?: ReminderSettings;
   /** Схема данных — для будущих миграций импорта */
@@ -47,6 +49,15 @@ export interface RatesSource {
   provider: RateProvider;
   date: ISODate;
   side?: MonoSide;
+}
+
+export interface BackupState {
+  /** Когда последний раз скачивали копию (мс) */
+  lastAt?: number;
+  /** Не напоминать раньше этого момента (мс) */
+  remindAfter: number;
+  /** Напоминание выключено */
+  off?: boolean;
 }
 
 export interface ReminderSettings {

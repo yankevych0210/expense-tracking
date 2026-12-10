@@ -7,6 +7,7 @@ import { collectDue, notifyIfDue, reminderSettings, updateAppBadge } from './lib
 import { fmtShort } from './lib/dates';
 import { requestPersistence } from './db/db';
 import { startSync, useSyncStatus } from './sync/engine';
+import { initBackupReminder } from './lib/backup';
 import { Onboarding } from './screens/Onboarding';
 import { Overview } from './screens/Overview';
 import { Plan } from './screens/Plan';
@@ -68,6 +69,11 @@ export default function App() {
   }, [data]);
 
   // Значок на иконке и уведомление — при изменениях и при возвращении в приложение
+  // Отсчёт недели до первого напоминания о резервной копии
+  useEffect(() => {
+    if (data?.settings.onboarded) void initBackupReminder(data.settings);
+  }, [data?.settings]);
+
   useEffect(() => {
     if (!ctx) return;
     const run = () => {

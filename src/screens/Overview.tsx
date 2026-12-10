@@ -10,6 +10,7 @@ import { PlanRow, TxRow } from '../components/rows';
 import { totalsText } from '../lib/reminders';
 import { QuickBar } from '../components/QuickBar';
 import { BalanceSetupCard } from '../components/BalanceSetup';
+import { BackupReminder } from '../components/BackupReminder';
 import type { CategoryBreakdown } from '../lib/calc';
 
 export function Overview() {
@@ -49,6 +50,7 @@ export function Overview() {
         </button>
       )}
       <BalanceSetupCard />
+      <BackupReminder />
       <section className={`hero${negative ? ' is-negative' : ''}`}>
         <div className="hero-top">
           <span className="hero-label">

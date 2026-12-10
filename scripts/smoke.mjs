@@ -174,6 +174,58 @@ if (bell > 0) {
   expect('Счётчик после оплаты из напоминаний', after, bell - 1);
 }
 
+// ── Напоминание о резервной копии раз в неделю ──
+const patchSettings = patch => p.evaluate(patch => new Promise((res, rej) => {
+  const q = indexedDB.open('kopilka');
+  q.onsuccess = () => {
+    const tx = q.result.transaction('settings', 'readwrite');
+    const st = tx.objectStore('settings');
+    const g = st.get('main');
+    g.onsuccess = () => { const v = g.result; for (const [k, val] of Object.entries(patch)) v[k] = { ...v[k], ...val }; st.put(v); };
+    tx.oncomplete = () => { q.result.close(); res(); };
+    tx.onerror = () => rej(tx.error);
+  };
+}), patch);
+const readSettings = () => p.evaluate(() => new Promise(res => {
+  const q = indexedDB.open('kopilka');
+  q.onsuccess = () => { const g = q.result.transaction('settings').objectStore('settings').get('main'); g.onsuccess = () => { res(g.result); q.result.close(); }; };
+}));
+await go('overview');
+{
+  const st = await readSettings();
+  const wk = (st.backup?.remindAfter ?? 0) - Date.now();
+  same('Копия: первое напоминание через неделю', wk > 6.9 * 86400e3 && wk <= 7 * 86400e3, true);
+  expect('Копия: сразу не напоминает', await p.locator('.backup-nudge').count(), 0);
+  await patchSettings({ backup: { remindAfter: Date.now() - 1000 } });
+  await go('overview');
+  expect('Копия: через неделю напоминание на «Обзоре»', await p.locator('.backup-nudge').count(), 1);
+  same('  «ещё не делали»', (await p.locator('.backup-nudge').innerText()).includes('ещё не делали'), true);
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('.backup-nudge').getByRole('button', { name: 'Скачать копию' }).click()]);
+  const file = JSON.parse(await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8'));
+  same('Копия: файл — резервная копия Копилки', file.app === 'kopilka' && Array.isArray(file.transactions), true);
+  await p.waitForTimeout(400);
+  expect('После скачивания напоминание скрылось', await p.locator('.backup-nudge').count(), 0);
+  const st2 = await readSettings();
+  same('Следующее — через неделю', Math.round((st2.backup.remindAfter - st2.backup.lastAt) / 86400e3), 7);
+  await go('settings');
+  same('В настройках: «Последняя: сегодня»', await p.getByTestId('backup-last').innerText(), 'Последняя: сегодня');
+  await patchSettings({ backup: { remindAfter: Date.now() - 1000, lastAt: Date.now() - 9 * 86400e3 } });
+  await go('overview');
+  same('Текст «9 дней назад»', (await p.locator('.backup-nudge').innerText()).includes('9 дней назад'), true);
+  await p.getByRole('button', { name: 'Напомнить завтра' }).click();
+  await p.waitForTimeout(300);
+  expect('«Напомнить завтра» скрывает', await p.locator('.backup-nudge').count(), 0);
+  const st3 = await readSettings();
+  same('  и откладывает на сутки', Math.round((st3.backup.remindAfter - Date.now()) / 3600e3), 24);
+  await go('settings');
+  await p.locator('.switch-row', { hasText: 'Напоминать о копии' }).click();
+  await patchSettings({ backup: { remindAfter: Date.now() - 1000 } });
+  await go('overview');
+  expect('Выключенное напоминание не показывается', await p.locator('.backup-nudge').count(), 0);
+  await go('settings');
+  await p.locator('.switch-row', { hasText: 'Напоминать о копии' }).click();
+}
+
 // ── Свой порядок статей: перетаскивание ──
 await go('plan');
 await p.getByRole('tab', { name: 'Свой' }).click();
@@ -307,6 +359,9 @@ await p.getByText('Начать с чистого листа').click();
 await p.waitForSelector('.hero');
 expect('Чистый лист: карточка «Уточните балансы»', await p.locator('.balance-setup').count(), 1);
 expect('  в ней все счета', await p.locator('.bs-row').count(), 2);
+await patchSettings({ backup: { remindAfter: Date.now() - 1000 } });
+await p.reload(); await p.waitForSelector('.balance-setup');
+expect('Новичку: пока уточняет балансы, о копии не напоминаем', await p.locator('.backup-nudge').count(), 0);
 await p.locator('.bs-row').first().getByRole('button', { name: 'Ввести' }).click();
 await p.locator('.sheet .amount-input input').fill('12500');
 await p.locator('.sheet').getByRole('button', { name: 'Сохранить' }).click();

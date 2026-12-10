@@ -101,6 +101,8 @@ api/
 
 ## Резервная копия
 
+Напоминание (`lib/backup.ts`, `components/BackupReminder.tsx`): `settings.backup = { lastAt, remindAfter, off }`. При первом запуске `initBackupReminder` ставит `remindAfter` = сейчас + 7 дней; `downloadBackup` — `lastAt` = сейчас, `remindAfter` + 7 дней; «Напомнить завтра» — + 1 день. Поле синхронизируется. Файл отдаётся через `deliverFile` (на телефоне — «Поделиться»).
+
 `exportBackup` → JSON со всеми таблицами и `schemaVersion`. `importBackup` полностью заменяет данные. Файл более новой схемы отклоняется.
 
 ## Синхронизация (`src/sync/`, `api/sync.ts`)
