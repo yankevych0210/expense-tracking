@@ -38,9 +38,14 @@ const go = async tab => {
   await p.waitForTimeout(300);
 };
 const fresh = async () => {
-  await p.goto(URL);
-  await p.evaluate(() => new Promise(r => { const q = indexedDB.deleteDatabase('kopilka'); q.onsuccess = q.onerror = q.onblocked = () => r(); }));
-  await p.reload();
+  // удаление базы может быть заблокировано открытым соединением — повторяем, пока не увидим стартовый экран
+  for (let i = 0; i < 4; i++) {
+    await p.goto(URL);
+    await p.evaluate(() => new Promise(r => { const q = indexedDB.deleteDatabase('kopilka'); q.onsuccess = q.onerror = q.onblocked = () => r(); }));
+    await p.reload();
+    if (await p.getByText('Посмотреть на примере').waitFor({ timeout: 4000 }).then(() => true, () => false)) return;
+  }
+  throw new Error('Не удалось сбросить базу');
 };
 
 await fresh();
@@ -428,6 +433,50 @@ await p.waitForSelector('.balance-setup');
 await p.locator('.balance-setup').getByRole('button', { name: 'Позже' }).click();
 await p.waitForTimeout(300);
 expect('«Позже» скрывает подсказку', await p.locator('.balance-setup').count(), 0);
+
+// ── Прогноз «хватит ли до конца периода» ──
+{
+  await fresh();
+  await p.getByText('Посмотреть на примере').click();
+  await p.waitForSelector('.hero');
+  expect('Прогноз на «Обзоре»', await p.locator('.forecast').count(), 1);
+  const free = await hero();
+  await p.locator('.forecast').getByRole('button', { name: 'Подробнее' }).click();
+  await p.locator('.sheet .fe-calc').waitFor();
+  const vals = (await p.locator('.sheet .fe-val').allInnerTexts()).map(num);
+  expect('Прогноз: на счетах = «На счетах»', vals[0], await stat(0));
+  expect('Прогноз: итог = на счетах + доходы − платежи − траты вне плана', vals[4], vals[0] + vals[1] - vals[2] - vals[3]);
+  expect('Прогноз: итог = «Свободно» − траты вне плана', vals[4], free - vals[3]);
+  await p.keyboard.press('Escape');
+  // логика на выдуманных сценариях (модуль доступен только в dev)
+  if (/localhost:5173/.test(URL)) {
+    const r = await p.evaluate(async () => {
+      const { buildForecast } = await import('/src/lib/forecast.ts');
+      const period = { id: 'p', name: 'x', start: '2030-01-01', end: '2030-01-31', createdAt: 0 };
+      const item = (kind, title, amount, dueDate) => ({ item: { id: title, kind, title, dueDate, status: 'planned' }, remainingBase: amount });
+      const S = (cashNow, items) => ({ period, isCurrent: true, cashNow, items });
+      const tx = (date, amount, planItemId) => ({ id: date + amount, kind: 'expense', date, amount, baseAmount: amount, planItemId });
+      const ref = '2030-01-10';
+      const ok = buildForecast(S(10000, []), { transactions: [tx('2030-01-08', 900), tx('2030-01-09', 500, 'plan')] }, ref);
+      const gap = buildForecast(S(1000, [item('expense', 'Аренда', 5000, '2030-01-12'), item('income', 'Зарплата', 10000, '2030-01-20')]), { transactions: [] }, ref);
+      const short = buildForecast(S(1000, []), { transactions: [tx('2030-01-08', 900)] }, ref);
+      const assumed = buildForecast(S(0, [item('expense', 'Долг', 100, '2030-01-02'), item('income', 'Бонус', 50), item('expense', 'Покупка', 30)]), { transactions: [] }, ref);
+      const today = buildForecast(S(10000, []), { transactions: [tx('2030-01-08', 600), tx('2030-01-10', 200)] }, ref);
+      return {
+        ok: [ok.verdict, Math.round(ok.rate), ok.points.length, Math.round(ok.endBalance), Math.round(ok.safePerDay)].join(' '),
+        gap: [gap.verdict, gap.min.date, gap.min.balance, gap.endBalance, gap.firstNegative?.date, gap.safePerDay, gap.nextIncome?.title].join(' '),
+        short: [short.verdict, short.firstNegative?.date].join(' '),
+        assumed: assumed.events.map(e => `${e.title}:${e.date}:${e.assumed}`).join(' '),
+        today: [Math.round(today.rate), Math.round(today.points[0].balance)].join(' ')
+      };
+    });
+    same('Прогноз: хватит (300 ₴/день × 22 дня из 10 000; плановые траты не в среднем)', r.ok, 'ok 300 22 3400 455');
+    same('Прогноз: кассовый разрыв до зарплаты', r.gap, 'gap 2030-01-12 -4000 6000 2030-01-12 0 Зарплата');
+    same('Прогноз: не хватит — минус с 13-го', r.short, 'short 2030-01-13');
+    same('Прогноз: просроченное — сегодня, доход без срока — в конце, платёж без срока — сегодня', r.assumed, 'Долг:2030-01-10:overdue Покупка:2030-01-10:undated Бонус:2030-01-31:undated');
+    same('Прогноз: сегодня уже потраченное не считается дважды', r.today, '267 9933');
+  }
+}
 
 // ── Цели накопления ──
 {

@@ -56,6 +56,17 @@ async function run(name, viewport, theme) {
   await page.waitForTimeout(300);
   await page.locator('.goal', { hasText: 'Новый ноутбук' }).getByRole('button', { name: 'Отложить' }).click();
   await shot('12-goal-money', false);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { location.hash = 'overview'; });
+  await page.reload();
+  await page.locator('.forecast').scrollIntoViewIfNeeded();
+  const fc = page.locator('.fc-chart').first();
+  const fb = await fc.boundingBox();
+  await page.mouse.move(fb.x + fb.width * 0.45, fb.y + fb.height / 2);
+  await page.waitForTimeout(200);
+  await page.locator('.forecast').screenshot({ path: `${OUT}/${name}-13-forecast-card.png` });
+  await page.locator('.forecast').getByRole('button', { name: 'Подробнее' }).click();
+  await shot('14-forecast-sheet', false);
   console.log(name, errors.length ? 'ERRORS: ' + errors.join(' | ') : 'no errors');
   await ctx.close();
 }

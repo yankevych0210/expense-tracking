@@ -15,6 +15,7 @@ import type { CategoryBreakdown } from '../lib/calc';
 import { CategoryIcon } from '../lib/icons';
 import { Tip } from '../components/Tip';
 import { GoalsOverview } from '../components/Goals';
+import { ForecastCard } from '../components/Forecast';
 
 export function Overview() {
   const { data, summary: s, due } = useApp();
@@ -109,6 +110,7 @@ export function Overview() {
 
       <div className="ov-grid">
         <div className="ov-col">
+          <ForecastCard />
           <section className="card">
             <div className="kpi-pair">
               <div className="kpi">

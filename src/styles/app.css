@@ -927,3 +927,46 @@ textarea.input { height: auto; padding: 11px 13px; resize: vertical; min-height:
 .goals-empty-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-ink); }
 .goal-preview { --cat-ink: color-mix(in srgb, var(--c) 78%, var(--text)); display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-2); font-size: 13.5px; color: var(--text-2); }
 .goal-preview strong { color: var(--text); }
+
+/* Прогноз «хватит ли до конца периода» */
+.forecast { --fc: var(--pos); --fc-soft: var(--pos-soft); }
+.forecast.is-gap, .fc-verdict.is-gap { --fc: var(--warn); --fc-soft: var(--warn-soft); }
+.forecast.is-short, .fc-verdict.is-short { --fc: var(--neg); --fc-soft: var(--neg-soft); }
+.fc-verdict { display: flex; gap: 12px; align-items: flex-start; }
+.fc-icon { flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--fc-soft); color: var(--fc); }
+.fc-verdict-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
+.fc-verdict-text strong { font-size: 16.5px; line-height: 1.3; color: var(--text); }
+.fc-verdict.is-ok strong { color: var(--text); }
+.fc-chart-wrap { margin-top: 14px; }
+.fc-chart { position: relative; height: 80px; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.fc-chart.is-tall { height: 140px; }
+.fc-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fc-area { fill: color-mix(in srgb, var(--brand-2) 14%, transparent); }
+.fc-area-neg { fill: color-mix(in srgb, var(--neg) 16%, transparent); }
+.fc-line { fill: none; stroke: var(--brand-2); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.fc-line-neg { stroke: var(--neg); }
+.fc-zero { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; }
+.fc-zero-label { position: absolute; left: 0; transform: translateY(-120%); font-size: 11px; color: var(--text-3); }
+.fc-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
+.fc-dot-income { background: var(--pos); }
+.fc-dot-min { background: var(--fc); }
+.fc-dot-active { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; background: var(--brand-2); }
+.fc-dot-active.is-neg { background: var(--neg); }
+.fc-guide { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line-strong); pointer-events: none; }
+.fc-axis { display: flex; justify-content: space-between; gap: 8px; min-height: 18px; margin-top: 6px; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.fc-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.fc-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); }
+.fc-stat-label { font-size: 12px; color: var(--text-3); }
+.fc-stat-value { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.forecast .limit-foot { margin-top: 10px; }
+.fc-days { display: flex; flex-direction: column; gap: 10px; }
+.fc-days h4 { margin: 0; font-size: 14px; }
+.fc-day { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.fc-day:last-child { border-bottom: 0; padding-bottom: 0; }
+.fc-day-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 650; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.fc-ev { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.fc-ev-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-ev-note { color: var(--text-3); font-size: 12.5px; }
+.fc-axis-active { color: var(--text-2); }
+.fc-axis-active strong { color: var(--text); }
+.fc-axis-ev { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
